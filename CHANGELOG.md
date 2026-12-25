@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 — Real setup and Windows
+
+- `npm run db:setup` creates the real committee: both agendas, your chairs and one display, with no invented delegations.
+- `npm start` now works on Windows. `npm run db:trial` seeds the trial data and reads `.env`; an existing trial credentials file is kept under a new name.
+- Setup guide for test and real use on Ubuntu and Windows: `docs/DEPLOY.md`. Not yet run on either system.
+
 ## 0.24.0 — Clearer War Cabinet (delegate crisis side)
 
 - Tabs are now Home, Write, Diplomacy, Map and Nation. A delegation lands on Home instead of the map.

@@ -52,7 +52,7 @@ Port 3000 is the private listener; 3001 is the public one and serves the delegat
 
 **Settings → Executive Board** adds any number of chairs, all with the same authority. A generated password is shown once. **New password** and **Disable** take two presses and sign that chair out. Accounts are never deleted, and you cannot disable your own.
 
-The very first accounts still come from `db:seed`, which is demonstration data only.
+On a real server, `npm run db:setup` creates the committee and the first chairs. `db:seed` and `db:trial` are invented data only.
 
 ## Running a sitting
 
@@ -299,6 +299,8 @@ To time a package, schedule it on the Event Scheduler. It publishes by itself on
 | `npm run db:migrate` | Apply migrations (the server also does this at start). Back up the database first |
 
 ## Ubuntu
+
+Step-by-step test and real setups for Ubuntu and Windows are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 A sample systemd unit is in [deploy/secretariat.service](deploy/secretariat.service). It has not yet been tried on an Ubuntu host. Point Cloudflare Tunnel at the public port **only**.
 

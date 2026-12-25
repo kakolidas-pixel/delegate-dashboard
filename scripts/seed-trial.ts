@@ -5,8 +5,9 @@
  *   DATABASE_PATH=./data/trial/secretariat.db npx tsx scripts/seed-trial.ts
  */
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
+import { loadEnvFile } from "node:process";
 import { eq } from "drizzle-orm";
 import type { AmendmentSubmission } from "../src/lib/amendment";
 import { PublicationCommand } from "../src/lib/crisis/publication";
@@ -28,8 +29,12 @@ import { executePortal, readControls } from "../src/server/portal/controls";
 import { execute, getSnapshot } from "../src/server/proceedings";
 import { DRAFT, textPdf, type FixtureLine } from "../tests/fixtures/pdf";
 
+try {
+  loadEnvFile(".env");
+} catch {}
+
 const path = resolve(process.env.DATABASE_PATH ?? "");
-if (!path.includes("/trial/")) {
+if (!path.split(sep).includes("trial")) {
   console.error("Set DATABASE_PATH to a file inside a 'trial' folder. Nothing was written.");
   process.exit(1);
 }
@@ -235,8 +240,10 @@ send("BEL", "press_release", "Statement on freedom of navigation", "Trial releas
 send("ALD", "agreement", "Joint recovery arrangement", "Trial agreement: signatories will coordinate recovery and share reports.", { partyIds: [who("ARV").id, who("BAS").id] }, "open");
 send("CAL", "directive", "Unsent draft", "Trial draft left for you to finish.", {}, "draft");
 
-const credentialsPath = resolve(".secrets/trial-credentials.json");
+const credentialsPath = resolve(process.env.SEED_CREDENTIALS_PATH ?? ".secrets/trial-credentials.json");
 mkdirSync(dirname(credentialsPath), { recursive: true });
+// An earlier trial database may still be in use, and these are its only sign-in details.
+if (existsSync(credentialsPath)) renameSync(credentialsPath, `${credentialsPath}.${Date.now()}.old`);
 writeFileSync(credentialsPath, JSON.stringify(credentials, null, 2), { mode: 0o600 });
 console.log(`Trial data written to ${path}\nSign-in details are in ${credentialsPath}`);
 db.$client.close();

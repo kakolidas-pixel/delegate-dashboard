@@ -1,7 +1,8 @@
 import { hashPassword, newAccessCode, newToken, sha256 } from "../auth/crypto";
 import { recordAudit } from "../audit";
 import type { Db } from "./client";
-import { agenda, committee, delegation, displayDevice, ebUser, session, systemSettings } from "./schema";
+import { createCommittee } from "./committee";
+import { committee, delegation, displayDevice, ebUser } from "./schema";
 
 // Invented states. None is a real country or a real conference allocation.
 export const DEMO_DELEGATIONS: [code: string, name: string][] = [
@@ -35,25 +36,7 @@ export function seedDemo(db: Db): DemoCredentials {
   const display = { name: "Demo display", key: newAccessCode() };
 
   db.transaction((tx) => {
-    const { id: committeeId } = tx
-      .insert(committee)
-      .values({
-        conference: "CISMUN XIII",
-        name: "Disarmament and International Security Committee",
-        abbreviation: "DISEC",
-        isDemo: true,
-      })
-      .returning()
-      .get();
-    const [first] = tx
-      .insert(agenda)
-      .values([
-        { committeeId, code: "A", position: 1, title: "Commercial space satellites and dual-use governance" },
-        { committeeId, code: "B", position: 2, title: "Regulation of artificial intelligence in modern conflict" },
-      ])
-      .returning()
-      .all();
-    tx.insert(session).values({ committeeId, agendaId: first!.id, number: 1 }).run();
+    const committeeId = createCommittee(tx, { demo: true });
     tx.insert(delegation)
       .values(delegations.map((d) => ({ committeeId, code: d.code, name: d.name, fullName: d.name, accessCodeHash: sha256(d.accessCode) })))
       .run();
@@ -61,12 +44,6 @@ export function seedDemo(db: Db): DemoCredentials {
       .values(eb.map((u) => ({ username: u.username, displayName: u.displayName, passwordHash: hashPassword(u.password) })))
       .run();
     tx.insert(displayDevice).values({ name: display.name, keyHash: sha256(display.key) }).run();
-    tx.insert(systemSettings)
-      .values([
-        { key: "speaking.opening_seconds", value: JSON.stringify(90) },
-        { key: "ai.enabled", value: JSON.stringify(false) },
-      ])
-      .run();
     recordAudit(tx, { actorKind: "system", actorLabel: "Seed script", action: "system.demo_seeded" });
   });
 

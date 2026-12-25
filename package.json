@@ -1,6 +1,6 @@
 {
   "name": "the-secretariat",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,10 +10,12 @@
     "postinstall": "node scripts/pdf-assets.mjs",
     "dev": "tsx server.ts",
     "build": "next build",
-    "start": "NODE_ENV=production tsx server.ts",
+    "start": "tsx scripts/start.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:trial": "tsx scripts/seed-trial.ts",
+    "db:setup": "tsx scripts/setup.ts",
     "crisis:seed": "tsx scripts/seed-crisis.ts",
     "ai:benchmark": "tsx scripts/ai-benchmark.ts",
     "lint": "eslint . --max-warnings=0",
