@@ -1,0 +1,170 @@
+/* The crisis map. Controls are on cloth; the inspector is a sheet laid on the map. */
+@layer components {
+  .world { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+  .world-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
+  .world-bar .field { min-width: 150px; margin: 0; }
+  .world-bar .world-search { flex: 1 1 220px; position: relative; }
+  .world-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; background: var(--paper-white); color: var(--ink); box-shadow: 0 6px 0 var(--table-low); }
+  .world-results button { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3); border: 0; border-bottom: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .world-results button:hover, .world-results button:focus-visible { background: var(--paper-blue); outline-color: var(--ink); }
+  .world-results span { color: var(--ink-muted); font-size: 14px; text-transform: capitalize; }
+  .world-layers { position: relative; }
+  .world-layers summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+  .world-layers > div { position: absolute; z-index: 6; top: calc(100% + 4px); right: 0; width: min(300px, 80vw); max-height: 60vh; overflow-y: auto; padding: var(--space-3); background: var(--table-high); color: var(--on-table); border: 1px solid var(--seam-strong); }
+  .world-layers fieldset { border: 0; margin: 0 0 var(--space-3); padding: 0; }
+  .world-layers legend { font-weight: 650; }
+  .world-layers .check { min-height: 36px; }
+  .world-layers i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; color: #fff; font: 700 11px/1 var(--font-ui); }
+  .world-stage { position: relative; min-width: 0; }
+  .world-stage[hidden] { display: none; }
+  .world-stage[data-flat] .world-canvas, .world-stage[data-flat] .world-loading { display: none; }
+  .world-stage[data-flat] :is(.world-viewer:not(.full), .world-inspector) { position: static; width: auto; max-height: none; }
+  .world-canvas { width: 100%; height: min(72dvh, 760px); min-height: 360px; background: var(--table-low); }
+  .world-canvas.maplibregl-map { font-family: var(--font-ui); }
+  .world-canvas .maplibregl-ctrl-attrib, .world-canvas .maplibregl-ctrl-scale { color: var(--ink); }
+  .world-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
+  .world-inspector { position: absolute; z-index: 4; top: var(--space-3); left: var(--space-3); width: min(320px, calc(100% - 72px)); max-height: calc(100% - 56px); overflow-y: auto; color: var(--ink); display: grid; gap: var(--space-2); }
+  .world-effects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .world-stage[data-drawing] .maplibregl-canvas { cursor: crosshair; }
+  .world-vertex { width: 16px; height: 16px; border-radius: 999px; background: #fff; border: 3px solid var(--ink); cursor: grab; z-index: 2; }
+  .world-viewer { position: absolute; z-index: 4; top: var(--space-3); left: var(--space-3); width: min(420px, calc(100% - 72px)); max-height: calc(100% - 56px); overflow-y: auto; color: var(--ink); display: grid; gap: var(--space-3); align-content: start; }
+  .world-viewer.full { position: fixed; inset: 0; z-index: 50; width: auto; max-height: none; padding-inline: max(var(--space-4), calc(50% - 36rem)); }
+  .world-viewer h3 { text-transform: none; margin: 0; }
+  .world-viewer .btn { color: var(--ink); border-color: var(--ink); }
+  .world-viewer nav { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .world-documents { margin: 0; padding: 0; list-style: none; max-height: 9rem; overflow-y: auto; }
+  .world-documents button { width: 100%; min-height: 36px; padding: var(--space-2); border: 0; border-bottom: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .world-documents button[aria-current="true"] { background: var(--paper-blue); font-weight: 650; }
+  .world-facts { margin: 0 0 var(--space-2); color: var(--ink-muted); font-size: 14px; }
+  .world-body { margin: 0; white-space: pre-wrap; max-width: 68ch; }
+  .world-inspector h3 { text-transform: none; }
+  .world-inspector dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
+  .world-inspector dl div { display: flex; justify-content: space-between; gap: var(--space-3); border-top: 1px solid var(--rule); padding-top: 4px; }
+  .world-inspector dt { color: var(--ink-muted); }
+  .world-inspector dd { margin: 0; text-align: right; }
+  .world-inspector .btn { justify-self: start; color: var(--ink); border-color: var(--ink); }
+
+  .orbital { margin: 0; min-width: 0; color: var(--on-table); }
+  .orbital canvas { display: block; width: min(100%, 72dvh); aspect-ratio: 1; margin-inline: auto; background: var(--table-low); }
+  .orbital figcaption { font-size: 14px; }
+  .orbital ul { columns: 2 16rem; padding-left: var(--space-5); }
+  .editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: var(--space-4); align-items: start; }
+  .editor-side { display: grid; gap: var(--space-3); max-height: 86dvh; overflow-y: auto; min-width: 0; align-content: start; }
+  .editor-side .field, .editor-side .field > :is(input, select, textarea) { width: 100%; min-width: 0; }
+  .editor-side fieldset { border: 1px solid var(--seam-strong); margin: 0; padding: var(--space-3); display: grid; gap: var(--space-2); min-width: 0; }
+  .editor-side legend { font-weight: 650; }
+  .editor-rule { display: grid; gap: var(--space-2); border-top: 1px solid var(--seam-strong); padding-top: var(--space-2); }
+  .editor-checks { display: grid; max-height: 12rem; overflow-y: auto; }
+  @media (max-width: 1100px) { .editor-grid { grid-template-columns: minmax(0, 1fr); } .editor-side { max-height: none; } }
+  .gate:has(.world) { width: min(1100px, 100%); }
+  /* Projector: the map is the screen; its controls step back until reached for. */
+  .adjudication { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.4fr); gap: var(--space-4); align-items: start; }
+  .adjudication > * { min-width: 0; }
+  .adjudication .card .field textarea { background: var(--table-low); }
+  .adjudication-file { display: grid; width: 100%; min-height: 48px; padding: var(--space-2); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .adjudication-file[aria-current="true"] { background: var(--table-high); border-radius: var(--radius-card); }
+  @media (max-width: 1000px) { .adjudication { grid-template-columns: minmax(0, 1fr); } }
+  .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .feed .sheet { color: var(--ink); padding: var(--space-3); }
+  /* The sort of thing is named in words; the edge only repeats it. */
+  .feed [data-tone="bulletin"] { border-left: 8px solid var(--ink); }
+  .feed [data-tone="claim"] { border-left: 8px double var(--ink); }
+  .feed [data-tone="briefing"], .feed [data-tone="intelligence"] { border-left: 8px dashed var(--ink); }
+  .composer { border-top: 1px solid var(--seam-strong); padding-top: var(--space-3); }
+  @media (max-width: 600px) {
+    .world-canvas { height: 62dvh; min-height: 320px; }
+    .world-layers > div { right: auto; left: 0; }
+    .world-inspector { top: auto; bottom: var(--space-6); width: calc(100% - 24px); max-height: 55%; }
+    .world-viewer { top: auto; bottom: var(--space-6); width: calc(100% - 24px); max-height: 75%; }
+  }
+}
+
+/* The Crisis Directorate: controls on a fixed seam, one map, one workspace beside it. */
+@layer components {
+  .dir { display: grid; gap: var(--space-3); min-width: 0; }
+  .dir-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-4); padding: var(--space-2) 0; background: var(--table); border-bottom: 3px solid var(--ink); }
+  .dir-bar .field { margin: 0; }
+  .dir-bar .masthead-facts { margin: 0; gap: var(--space-4); }
+  .dir-fact { display: grid; }
+  .dir-fact span { font: 700 11px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--on-table-muted); }
+  .dir-pop { position: relative; }
+  .dir-pop summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+  .dir-pop > div { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: min(420px, 90vw); max-height: 65vh; overflow-y: auto; padding: var(--space-3); display: grid; gap: var(--space-2); background: var(--table-high); border: 1px solid var(--seam-strong); }
+  .dir-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); }
+  .dir-groups { display: flex; flex-wrap: wrap; border: 2px solid var(--ink); }
+  .dir-groups a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-4); font: 700 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; }
+  .dir-groups a[aria-current] { background: var(--ink); color: var(--paper-white); }
+  .dir-groups small { text-transform: none; letter-spacing: 0; }
+  .dir-subs { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px var(--space-4); border-bottom: 3px solid var(--ink); }
+  .dir-subs a { display: inline-flex; align-items: center; min-height: 40px; border-bottom: 4px solid transparent; text-decoration: none; }
+  .dir-subs a[aria-current="page"] { font-weight: 700; border-bottom-color: var(--signal); }
+  .dir-view { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+  .dir-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .dir-body > [hidden] { display: none; }
+  .dir-map { display: grid; gap: var(--space-2); min-width: 0; position: sticky; top: 76px; }
+  .dir-map > .row { justify-content: space-between; align-items: center; }
+  .dir-map .field { margin: 0; }
+  .dir-stage { position: relative; min-width: 0; }
+  .dir-map .world-canvas { height: calc(100dvh - 360px); min-height: 420px; }
+  .dir-work { min-width: 0; }
+  .dir-panel { position: absolute; z-index: 8; top: 0; right: 0; bottom: 0; width: min(360px, 100%); overflow-y: auto; display: grid; gap: var(--space-2); align-content: start; color: var(--ink); }
+  .dir-panel h2 { margin: 0; text-transform: none; }
+  .dir-panel h3 { margin: var(--space-2) 0 0; font-size: 14px; font-weight: 650; }
+  .dir-panel ul { margin: 0; padding: 0; list-style: none; }
+  .dir-panel li button { width: 100%; min-height: 40px; padding: var(--space-1) 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .dir-panel li span { color: var(--ink-muted); font-size: 14px; }
+  .dir-panel dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
+  .dir-panel dl div { display: flex; justify-content: space-between; gap: var(--space-3); border-top: 1px solid var(--rule); padding-top: 4px; }
+  .dir-panel dt { color: var(--ink-muted); }
+  .dir-panel dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+  .dir-panel .btn { color: var(--ink); border-color: var(--ink); }
+  .dir-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; width: 100%; min-height: 40px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  @media (max-width: 1100px) {
+    .dir-body { grid-template-columns: minmax(0, 1fr) !important; }
+    .dir-map, .dir-bar { position: static; }
+    .dir-map .world-canvas { height: 56dvh; }
+  }
+}
+
+/* The National War Cabinet: the map stays where it is; one section is read beside it, or below it. */
+@layer components {
+  .gate:has(.cabinet) { width: 100%; max-width: 1800px; padding: var(--space-3); }
+  .cabinet { display: grid; gap: var(--space-3); min-width: 0; }
+  .cabinet-head { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-5); }
+  .cabinet-head h1, .cabinet-head p { margin: 0; }
+  .cabinet-head .masthead-facts { flex: 1 1 260px; }
+  .cabinet-nav { display: flex; gap: var(--space-1); overflow-x: auto; border-bottom: 3px solid var(--ink); }
+  .cabinet-nav button { flex: 0 0 auto; min-height: 48px; padding: 0 var(--space-3); border: 0; border-bottom: 4px solid transparent; background: none; color: inherit; font: 700 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .cabinet-nav button[aria-current="page"] { border-bottom-color: var(--signal); }
+  .unread { display: inline-block; min-width: 1.5em; margin-inline-start: 6px; padding: 0 6px; border: 2px solid currentColor; border-radius: 999px; font-size: 14px; font-weight: 700; text-align: center; }
+  .cabinet-strip { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; padding: 0; list-style: none; }
+  .cabinet-strip li[data-soon] { font-weight: 700; text-decoration: underline; }
+  .cabinet-notices { max-height: 60dvh; overflow-y: auto; border: 1px solid var(--seam-strong); background: var(--table-high); padding: var(--space-3); }
+  .cabinet-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); gap: var(--space-4); align-items: start; }
+  .cabinet-map { position: sticky; top: var(--space-2); min-width: 0; }
+  .cabinet-map .world-canvas { height: calc(100dvh - 250px); min-height: 420px; }
+  .cabinet-panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .cabinet-panel > [hidden] { display: none; }
+  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+  .kinds .task { align-content: space-between; }
+  .cabinet-panel .row > span { min-width: 0; overflow-wrap: anywhere; }
+  .cabinet[data-section="map"] .cabinet-body { grid-template-columns: minmax(0, 1fr); }
+  .cabinet[data-section="map"] .cabinet-panel { display: none; }
+  .cabinet[data-section="documents"] .cabinet-body { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  /* Below a laptop's width there is room for one thing at a time. */
+  @media (max-width: 999px) {
+    .cabinet .cabinet-body { grid-template-columns: minmax(0, 1fr); }
+    .cabinet:not([data-section="map"]) .cabinet-map { display: none; }
+    .cabinet-map { position: static; }
+    .cabinet-map .world-canvas { height: 64dvh; min-height: 320px; }
+  }
+}
+
+/* Below two columns the War Cabinet's sections sit under the thumb. */
+@layer components {
+  @media (max-width: 999px) {
+    .cabinet { padding-bottom: 72px; }
+    .cabinet-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; gap: 0; background: var(--paper-white); border-top: 3px solid var(--ink); border-bottom: 0; }
+    .cabinet-nav button { flex: 1 0 auto; min-height: 56px; }
+  }
+}

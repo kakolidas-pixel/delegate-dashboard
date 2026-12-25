@@ -1,0 +1,137 @@
+/* The Secretariat: components. Values come from tokens only. */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--on-table);font:400 16px/1.4 var(--font-ui);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;font-synthesis-weight:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sheet :focus-visible{outline-color:var(--ink)}
+.muted{color:var(--on-table-muted)}.sheet .muted{color:var(--ink-muted)}
+
+/* Placard. Posture is status: dashed is absent, ruled is present, barred is voting, shadowed is raised, red has the floor. */
+.placard{--w:200px;position:relative;display:inline-block;width:var(--w);aspect-ratio:3/1;vertical-align:bottom;border:0;padding:0;background:none;text-align:center}
+.placard .face{position:absolute;inset:0;container-type:size;display:grid;place-items:center;overflow:hidden;background:var(--paper-white);color:var(--ink);border:2px solid var(--ink);transition:transform var(--dur-raise) var(--ease-card),background-color var(--dur-knock) linear}
+.placard .face>b{font-family:var(--font-placard);font-weight:750;font-size:50cqh;line-height:1;white-space:nowrap;text-transform:uppercase;font-variation-settings:"wdth" var(--fit,100);letter-spacing:var(--track,0);margin-right:calc(var(--track,0px)*-1)}
+.placard .down{position:absolute;inset:0;display:grid;place-items:center;font-weight:450;font-size:max(13px,calc(var(--w)*.078));line-height:1.1;color:var(--on-table-muted);opacity:0}
+.placard[data-posture=absent] .face{background:none;border:1px dashed var(--seam-strong)}
+.placard[data-posture=absent] .face>b{visibility:hidden}
+.placard[data-posture=absent] .down{opacity:1}
+.placard[data-posture=voting] .face{box-shadow:inset 0 calc(var(--w)*-.05) 0 var(--ink)}
+.placard[data-posture=voting] .face>b{margin-top:-5%}
+.placard[data-posture=raised] .face,.placard[data-posture=floor] .face{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--ink)}
+.placard[data-posture=floor] .face{background:var(--signal);color:var(--on-signal)}
+button.placard{cursor:pointer}
+button.placard:hover:not([data-posture=raised],[data-posture=floor]) .face{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+
+/* Button. Square, ruled, set in the label face. Black is the one next step. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px;padding:6px 16px;border:2px solid var(--ink);background:var(--paper-white);color:var(--ink);font:700 12px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;text-align:center;text-decoration:none;cursor:pointer}
+@media (hover:hover){.btn:hover{box-shadow:3px 3px 0 var(--ink)}}
+.btn:active{transform:translate(2px,2px);box-shadow:none}
+.btn.live{background:var(--ink);color:var(--paper-white)}
+@media (hover:hover){.btn.live:hover{box-shadow:3px 3px 0 var(--signal)}}
+.btn.quiet{background:transparent}
+.btn[disabled],.btn[disabled]:hover{cursor:not-allowed;border-style:dashed;border-color:var(--seam);color:var(--on-table-muted);background:transparent;box-shadow:none;transform:none}
+.btn kbd,.key{font:600 11px/1 var(--font-mono);padding:4px 6px;border:1px solid currentColor;text-transform:none}
+.key{background:var(--paper-white);color:var(--ink)}
+
+/* Gavel. Two knocks for anything the record cannot take back. */
+.gavel{font:700 12px/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;position:relative;display:grid;grid-template-columns:1fr 1fr;min-width:260px;min-height:56px;padding:0;border:0;background:var(--paper-white);color:var(--ink);cursor:pointer;overflow:hidden;border-radius:var(--radius-card)}
+.gavel i{background:var(--signal);transform:translateY(100%);transition:transform var(--dur-knock) var(--ease-lay)}
+.gavel i+i{border-left:3px solid var(--table-low)}
+.gavel span{position:absolute;inset:0;display:grid;place-items:center;padding:0 16px}
+.gavel::after{content:"";position:absolute;inset:0;border:2px solid var(--seam-strong);border-radius:inherit;pointer-events:none}
+.gavel[data-knock="1"] i:first-child,.gavel[data-knock="2"] i{transform:none}
+.gavel[data-knock="1"] span{padding:4px 10px 4px calc(50% + 10px);line-height:1.15}
+.gavel[data-knock="2"] span{color:var(--on-signal)}
+.gavel[data-knock="1"]::after,.gavel[data-knock="2"]::after{border-color:var(--signal)}
+
+/* Time field. The ground itself is the clock. */
+.time{position:relative;isolation:isolate;overflow:hidden;background:var(--table-low);color:var(--on-table)}
+.time::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--lit);transform-origin:0 50%;transform:scaleX(var(--left,1))}
+.time[data-phase=final]{background:var(--signal-deep);color:var(--on-signal)}
+.time[data-phase=final]::before{background:var(--signal)}
+.time[data-phase=over]{background:var(--signal);color:var(--on-signal)}.time[data-phase=over]::before{display:none}
+.time[data-phase=paused]::before{background:var(--seam);opacity:.35}
+.digits{font-family:var(--font-placard);font-weight:800;font-variant-numeric:tabular-nums;line-height:.86;font-variation-settings:"wdth" 88}
+
+/* Ballots. A circle always means a vote. */
+.ballot{display:inline-block;width:22px;height:22px;border-radius:var(--radius-ballot);border:2px solid var(--ballot-ring);flex:none;vertical-align:middle}
+.ballot.for{background:var(--ballot-for)}.ballot.against{background:var(--ballot-against)}
+.ballot.abstain{background:linear-gradient(90deg,var(--ballot-for) 50%,var(--ballot-against) 50%)}
+.ballot.missing{border-style:dashed;border-color:var(--seam-strong)}
+.ballot.invalid{border-color:var(--seam-strong);background:linear-gradient(135deg,transparent 45%,var(--on-table) 45% 55%,transparent 55%)}
+.division{display:grid;position:relative;color:var(--ink);min-height:120px;background:repeating-linear-gradient(135deg,var(--table-low) 0 10px,var(--table-high) 10px 20px)}
+.division>div{padding:16px 20px;overflow:hidden;white-space:nowrap}
+.division .noes{background:var(--ballot-against);color:#f4f7f2;box-shadow:inset 0 0 0 2px var(--ballot-ring)}
+.division .ayes{background:var(--ballot-for);grid-column:-2;text-align:right;box-shadow:inset 0 0 0 2px var(--ballot-ring)}
+.division .bar{position:absolute;top:-14px;bottom:-14px;width:6px;padding:0;margin-right:-3px;background:var(--signal)}
+
+/* Paper. A white sheet; the stripe at its edge names the document's state. */
+.sheet{position:relative;background:var(--paper-white);color:var(--ink);padding:var(--space-5) var(--space-6);border:2px solid var(--ink)}
+.sheet.white{--stock:var(--paper-white)}.sheet.blue{--stock:var(--paper-blue)}.sheet.pink{--stock:var(--paper-pink)}.sheet.yellow{--stock:var(--paper-yellow)}
+.sheet:is(.blue,.pink,.yellow){border-left-width:12px;border-image:linear-gradient(90deg,var(--stock) 0 10px,var(--ink) 10px) 2 2 2 12}
+.sheet[data-versions="2"]{box-shadow:5px 5px 0 var(--ink)}
+.sheet[data-versions="3"]{box-shadow:5px 5px 0 var(--paper-white),5px 5px 0 2px var(--ink),10px 10px 0 var(--ink)}
+.stock{display:flex;justify-content:space-between;gap:16px;font:700 11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;padding-bottom:10px;margin-bottom:16px;border-bottom:1px solid var(--rule)}
+.stock b{font-weight:650}
+.clause{font:400 19px/1.55 var(--font-text);display:grid;grid-template-columns:2.2em 1fr;margin:0 0 .7em}
+.clause>span:first-child:not(:only-child){font-weight:600}.clause em{font-style:italic}
+.clause .clause{margin:.4em 0 0;grid-column:2}
+ins,del{text-decoration-thickness:2px;text-underline-offset:4px}
+ins{background:var(--paper-white);text-decoration:underline;padding:0 .12em}
+del{color:var(--ink-muted);text-decoration:line-through}
+/* Pencil: anything a model suggested. The Board writes in ink. */
+.pencil{border:2px dashed var(--seam-strong);padding:14px 16px;color:var(--on-table-muted);font-style:italic}
+.pencil b{color:var(--on-table);font-weight:600}
+.sheet .pencil,.pencil.on-paper{border-color:var(--ink-muted);color:var(--ink-muted)}.sheet .pencil b{color:var(--ink)}
+
+/* Fields */
+.field{display:grid;gap:6px}
+.field label,.field .lab{font:700 11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+.field input,.field select,.field textarea{min-height:48px;width:100%;padding:10px 14px;background:var(--paper-white);color:var(--ink);border:2px solid var(--ink);border-radius:0;font-size:17px}
+.field ::placeholder{color:var(--on-table-muted);opacity:1}
+.field .help{font-size:14px;color:var(--on-table-muted)}
+.field[data-bad] input,.field[data-bad] textarea{border-bottom-color:var(--signal-text)}
+.field[data-bad] .help{color:var(--signal-text);font-weight:600}
+.sheet .field .help{color:var(--ink-muted)}.sheet .field[data-bad] .help{color:#8a2a08}
+.sheet .field ::placeholder{color:var(--ink-muted)}
+.choice{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;border:0;padding:0;margin:0}
+.choice label{position:relative;display:grid;place-items:center;min-height:48px;padding:0 14px;background:var(--paper-white);color:var(--ink);border:2px solid var(--ink);cursor:pointer;font-weight:600}
+.choice input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.choice label:has(:checked){background:var(--ink);color:var(--paper-white)}
+.choice label:has(:focus-visible){outline:3px solid var(--focus);outline-offset:3px;z-index:1}
+
+
+/* Order bar: the masthead's sections. The current one carries the red rule. */
+.order{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;white-space:nowrap}
+.order .name{font:400 22px/1 var(--font-placard);letter-spacing:-.5px;margin-right:8px;color:var(--on-table);text-decoration:none}
+.order a:not(.name){display:inline-flex;align-items:center;min-height:40px;color:var(--on-table);text-decoration:none;font:700 11px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:3px solid transparent}
+.order a:not(.name):hover{border-bottom-color:var(--ink)}
+.order a[aria-current]{border-bottom-color:var(--signal)}
+
+/* Command line */
+.command{background:var(--table-low);padding:14px 18px}
+.command .line{display:flex;gap:10px;align-items:baseline;font-size:22px}
+.command input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:22px;padding:0}
+.command .line:focus-within{box-shadow:0 3px 0 var(--focus)}
+.command ul{list-style:none;margin:12px 0 0;padding:0}
+.command ::placeholder{color:var(--on-table-muted);opacity:1}
+.command li{display:flex;justify-content:space-between;gap:16px;padding:10px 12px;margin:0 -12px}
+.command li[aria-selected=true]{background:var(--ink);color:var(--paper-white)}
+.command li[aria-selected=true] .muted{color:var(--paper-white)}
+
+/* Queue */
+.queue{list-style:none;margin:0;padding:0}
+.queue li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:8px 0;border-top:1px solid var(--seam)}
+.queue li:first-child{border:0}
+.queue .placard{--w:104px}
+
+/* Notice: a slip passed to the Chair */
+.notice{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:12px 18px;background:var(--table-high)}
+.notice{border:2px solid var(--ink)}
+.notice.live{background:var(--signal);color:var(--on-signal)}
+
+/* Motion */
+@keyframes knock{0%{transform:none}35%{transform:translateY(5px)}100%{transform:none}}
+.knocked{animation:knock var(--dur-knock) linear 2}
+.turning{transform-origin:50% 0;animation:turn-in var(--dur-turn) cubic-bezier(.2,.9,.3,1) both}
+@keyframes turn-in{from{transform:perspective(1800px) rotateX(-88deg)}to{transform:perspective(1800px) rotateX(0)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

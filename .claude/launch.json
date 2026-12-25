@@ -1,0 +1,40 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "secretariat",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "PATH=/Users/kakolidas/.local/node/bin:/usr/bin:/bin",
+        "PRIVATE_PORT=3200",
+        "PUBLIC_PORT=3201",
+        "NODE_ENV=production",
+        "node",
+        "--import",
+        "tsx",
+        "server.ts"
+      ],
+      "port": 3200
+    },
+    {
+      "name": "secretariat-trial",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "PATH=/Users/kakolidas/.local/node/bin:/usr/bin:/bin",
+        "PRIVATE_PORT=3200",
+        "PUBLIC_PORT=3201",
+        "NODE_ENV=production",
+        "DATABASE_PATH=./data/trial/secretariat.db",
+        "DOCUMENTS_PATH=./data/trial/documents",
+        "BACKUP_DIR=./data/trial/backups",
+        "GEO_PATH=./data/geo",
+        "DELEGATE_PORTAL_URL=http://127.0.0.1:3201/delegate",
+        "node",
+        "--import",
+        "tsx",
+        "server.ts"
+      ],
+      "port": 3200
+    }
+  ]
+}

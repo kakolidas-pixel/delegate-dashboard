@@ -1,0 +1,8 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Placard, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>body{padding:28px 32px}.r{display:grid;grid-template-columns:repeat(5,1fr);gap:20px 24px;align-items:end}.r figure{margin:0}.r .placard{--w:100%;width:100%;perspective:420px}figcaption{margin-top:14px;font-size:15px}.n{display:flex;gap:16px;margin-top:34px}</style>
+<div class="r" id="r"></div><div class="n" id="n"></div>
+<script>{const s=Secretariat;document.getElementById('r').innerHTML=[["Egypt","absent","Absent: lying flat"],["Egypt","present","Present: standing"],["Egypt","voting","Voting: inked edge"],["Egypt","raised","Raised: wants the floor"],["Egypt","floor","Has the floor"]].map(x=>`<figure>${s.placard(x[0],x[1],{button:1})}<figcaption>${x[2]}</figcaption></figure>`).join('');
+document.getElementById('n').innerHTML=["Chad","Russian Federation","Türkiye","Dem. Rep. of the Congo"].map(n=>s.placard(n,"present",{w:'206px'})).join('');s.fit();
+const o=["absent","present","voting","raised","floor"];document.getElementById('r').onclick=e=>{const p=e.target.closest('.placard');p&&s.setPosture(p,o[(o.indexOf(p.dataset.posture)+1)%5])}}</script>
+<script>Secretariat.fit()</script>
+</body></html>

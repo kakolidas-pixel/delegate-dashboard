@@ -1,0 +1,6 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>TimeField, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>body{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.time{height:250px;padding:20px 24px;display:flex;flex-direction:column;justify-content:space-between}.digits{font-size:82px}</style>
+<div class="time" id="a"><b>Speaking</b><span class="digits"></span></div><div class="time" id="b"><b>Last fifteen seconds</b><span class="digits"></span></div><div class="time" id="c"><b>Over time</b><span class="digits"></span></div><div class="time" id="d"><b>Paused</b><span class="digits"></span></div>
+<script>{const s=Secretariat,$=i=>document.getElementById(i);s.runTime($('a'),90,57);s.paintTime($('b'),9,90);s.paintTime($('c'),-6,90);s.paintTime($('d'),48,90,true)}</script>
+<script>Secretariat.fit()</script>
+</body></html>

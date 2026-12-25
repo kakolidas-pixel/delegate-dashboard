@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `crisis_one_nation_record` ON `crisis_entity` (`instance_id`,`delegation_id`,`kind`) WHERE kind in ('economy', 'domestic') and retired_at is null;

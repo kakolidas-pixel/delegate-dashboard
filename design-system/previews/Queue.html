@@ -1,0 +1,5 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Queue, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>body{padding:24px 32px;max-width:520px}</style><ol class="queue" id="q"></ol>
+<script>{const s=Secretariat;document.getElementById('q').innerHTML=[["Kenya","voting","Next"],["Mexico","present","1:30"],["Netherlands","present","1:30"],["New Zealand","voting","1:30"],["Qatar","absent","Skipped, absent"]].map(x=>`<li>${s.placard(x[0],x[1],{w:'120px'})}<span>${x[0]}</span><span class="muted">${x[2]}</span></li>`).join('');s.fit()}</script>
+<script>Secretariat.fit()</script>
+</body></html>

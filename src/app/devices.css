@@ -1,0 +1,62 @@
+/*
+ * The delegate screens on whatever a delegate brings: narrow and wide phones,
+ * tablets, laptops, touch or mouse, upright or on its side.
+ */
+@layer components {
+  .delegate { overflow-wrap: break-word; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .delegate :is(a, button, summary, label) { touch-action: manipulation; }
+  /* Under 16px, iOS zooms the page on focus and does not zoom back. */
+  .delegate :is(input, select, textarea) { font-size: max(16px, 1em); max-width: 100%; }
+  .delegate input[type="file"] { width: 100%; min-height: 44px; padding-block: 8px; }
+  .delegate summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
+  .delegate :is(input[type="checkbox"], input[type="radio"]) { width: 20px; height: 20px; vertical-align: middle; accent-color: var(--ink); }
+  .delegate .electorate label { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; }
+  .delegate .notice { grid-template-columns: minmax(0, 1fr); }
+  .delegate .stock { flex-wrap: wrap; gap: 4px 16px; }
+  .delegate dialog { max-height: 85dvh; overflow-y: auto; }
+
+  /* The portal fills the screen, so the tabs rest on its bottom edge even when there is little to show. */
+  .gate:has(.portal) { width: min(760px, 100%); padding-bottom: 0; }
+  .portal { display: flex; flex-direction: column; min-height: calc(100dvh - var(--space-4)); }
+  .portal .tabbar { margin-top: auto; padding-bottom: env(safe-area-inset-bottom); }
+  .portal .cards { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-content: start; }
+  .portal .cards > :not(.sheet) { grid-column: 1 / -1; }
+  .ballot-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .ballot-choices .btn { min-height: 56px; padding-inline: 4px; }
+  @media (min-width: 1100px) {
+    .gate:has(.portal:not([data-reading])) { width: min(1040px, 100%); }
+  }
+  @media (max-width: 599px) {
+    .gate:has(.portal) { padding-inline: var(--space-3); }
+    .portal .tabbar { margin-inline: calc(-1 * var(--space-3)); }
+    .portal-head { padding-top: var(--space-2); }
+    .delegate .sheet { padding: var(--space-3); }
+    .delegate .public-clause .public-clause { margin-left: var(--space-3); }
+  }
+
+  /* War Cabinet: equal tabs that never need a sideways swipe. */
+  @media (max-width: 999px) {
+    .cabinet { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    .cabinet-nav { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .cabinet-nav button { flex: 1 1 0; min-width: 0; padding-inline: 2px; letter-spacing: .02em; line-height: 1.3; overflow-wrap: anywhere; }
+  }
+
+  /* A phone on its side has little height to give away. */
+  @media (max-height: 500px) {
+    .delegate .tabbar a, .delegate .cabinet-nav button { min-height: 44px; }
+    .delegate .cabinet-map { position: static; }
+    .delegate .cabinet-map .world-canvas { height: calc(100dvh - 60px); min-height: 220px; }
+  }
+
+  /* While someone is typing on a touch screen, the bottom tabs give up their room to the keyboard. */
+  @media (pointer: coarse) {
+    .delegate:has(:is(textarea, [contenteditable="true"], input:not([type="radio"], [type="checkbox"], [type="file"])):focus) :is(.tabbar, .cabinet-nav) { display: none; }
+  }
+}
+
+/* The map library's own stylesheet is unlayered, so these are too. */
+@media (pointer: coarse) {
+  .delegate .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+}
+/* Keep iOS from enlarging text when a phone is turned on its side. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

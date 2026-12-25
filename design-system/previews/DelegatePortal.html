@@ -1,0 +1,25 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DelegatePortal, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>
+body{padding:32px;display:flex;gap:40px;justify-content:center}
+.ph{width:390px;background:var(--table);color:var(--on-table);min-height:780px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:end;padding:18px 20px 14px;background:var(--table-low)}
+h2{font:700 27px/1.1 var(--font-placard);font-variation-settings:"wdth" 88;margin:0 0 8px}
+.vote{display:grid;grid-template-columns:1fr 1fr;gap:0;border:0;padding:0;margin:0}
+.vote label{position:relative;height:210px;padding:18px;cursor:pointer;font:750 32px/1 var(--font-placard);display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 0 2px var(--ink)}
+.vote label:last-child{text-align:right;align-items:end}
+.vote input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.vote .mark{font:650 16px/1.2 var(--font-ui);visibility:hidden}.vote label:has(:checked) .mark{visibility:visible}
+.vote label:has(:checked){outline:6px solid var(--signal);outline-offset:-8px}
+.vote label:has(:focus-visible){box-shadow:inset 0 0 0 2px var(--ink),0 0 0 4px var(--focus)}
+</style>
+<main class="ph" data-theme="daylight"><div class="top"><span id="a"></span><span class="muted">Closes in <b style="color:var(--on-table)">11:20</b></span></div>
+<div class="sheet blue" style="padding:20px"><div class="stock"><b>Dual-use satellites</b><span>Verified text</span></div><h2>Which clause?</h2><div class="clause" style="font-size:18px;background:var(--ink);color:var(--paper-white);margin:12px -20px 10px;padding:12px 20px"><span>1.</span><span><em>Requests</em> Member States to notify the Register of any commercial satellite offered for military use;</span></div><div class="clause" style="font-size:18px;margin:0"><span>2.</span><span><em>Decides</em> to establish a voluntary system of inspection before launch;</span></div></div>
+<form class="sheet yellow" style="padding:22px 20px 26px;flex:1;display:grid;gap:18px;align-content:start" onsubmit="return false"><div class="field"><span class="lab" id="l1">What should change?</span><div class="choice" role="radiogroup" aria-labelledby="l1"><label><input type="radio" name="k" checked>Replace</label><label><input type="radio" name="k">Add</label><label><input type="radio" name="k">Delete</label></div></div>
+<div class="field"><label for="nw">New wording</label><textarea id="nw" rows="3" style="font-family:var(--font-text);line-height:1.45;resize:vertical">any satellite capable of military use, within 30 days of launch</textarea></div><div class="field"><label for="wy">Why</label><input id="wy" value="Intent is hard to verify. Capability is not."></div><button class="btn" type="submit" style="justify-self:stretch;min-height:52px">Submit amendment</button></form></main>
+<main class="ph" data-theme="daylight"><div class="top"><span id="b"></span><span class="muted">Final vote</span></div>
+<div style="padding:28px 20px 22px"><h2 style="font-size:34px">Adopt the resolution on dual-use satellites?</h2><p style="margin:12px 0 0;font-size:17px">Read the <a href="#w" style="color:inherit;text-underline-offset:4px">final text</a> before you vote. You can change your choice until you cast it.</p></div>
+<fieldset class="vote"><legend style="position:absolute;clip-path:inset(50%)">Your vote</legend><label style="background:var(--ballot-against);color:#f4f7f2"><input type="radio" name="v">Against<span class="mark">Your choice</span></label><label style="background:var(--ballot-for);color:var(--ink)"><input type="radio" name="v" checked>For<span class="mark">Your choice</span></label></fieldset>
+<div style="padding:20px;display:grid;gap:20px"><p style="margin:0">You answered <b>present and voting</b>, so you cannot abstain.</p><button class="gavel" type="button" id="g" data-again="Press again to cast" data-done="Ballot cast"><i></i><i></i><span>Cast ballot: for</span></button><p class="muted" style="margin:0;font-size:15px">The Executive Board announces the result. Counts are not shown while voting is open.</p></div></main>
+<script>{const s=Secretariat;document.getElementById('a').innerHTML=s.placard('Kenya','present',{w:'150px'});document.getElementById('b').innerHTML=s.placard('Kenya','voting',{w:'150px'});s.fit();const g=document.getElementById('g');s.gavel(g);document.querySelectorAll('[name=v]').forEach((r,i)=>r.onchange=()=>{g.querySelector('span').textContent='Cast ballot: '+(i?'for':'against')})}</script>
+<script>Secretariat.fit()</script>
+</body></html>

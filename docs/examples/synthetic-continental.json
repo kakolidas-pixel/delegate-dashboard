@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "profile": {
+    "officialName": "Synthetic Continental Republic",
+    "capital": "Testholm",
+    "government": "Invented presidential republic, for testing only.",
+    "briefing": "Synthetic briefing. Nothing here describes a real country.",
+    "institutions": [{ "name": "Defence Council", "role": "Command authority", "holder": "President (fictional)" }],
+    "echelons": [
+      { "term": "Military District", "type": "command" },
+      { "term": "Corps", "type": "corps" },
+      { "term": "Brigade", "type": "brigade" },
+      { "term": "Battalion", "type": "battalion", "under": ["Brigade"] },
+      { "term": "Territorial Reserve", "type": "reserve" }
+    ],
+    "capabilities": [{ "name": "Airlift", "value": "Limited", "note": "Fictional, set by hand." }],
+    "records": [{ "title": "Founding statute", "date": "Year 1", "body": "Invented record." }]
+  },
+  "installations": [
+    { "key": "depot", "name": "Test Depot North", "category": "Depot", "latitude": 1.5, "longitude": -31.0 }
+  ],
+  "formations": [
+    { "key": "north", "name": "Northern", "echelon": "Military District" },
+    { "key": "first", "parent": "north", "name": "I", "echelon": "Corps" },
+    { "key": "bde", "parent": "first", "name": "1st Test", "echelon": "Brigade", "station": "depot", "installations": ["depot"] },
+    { "key": "bn", "parent": "bde", "name": "1st", "echelon": "Battalion", "readiness": "partial" },
+    { "key": "res", "parent": "north", "name": "Home", "echelon": "Territorial Reserve", "available": false }
+  ],
+  "equipment": [
+    { "name": "Test carrier", "category": "Vehicle", "quantity": 40, "unavailable": 4, "allocations": [{ "formation": "bn", "quantity": 30 }] },
+    { "name": "Test drone", "category": "Unmanned", "quantity": 6, "allocations": [{ "formation": "bde", "quantity": 6 }] }
+  ]
+}

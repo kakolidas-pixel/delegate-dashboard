@@ -1,0 +1,5 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Glyphs, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>body{padding:28px 32px;display:grid;grid-template-columns:repeat(8,1fr);gap:22px 12px}div{display:grid;gap:8px;justify-items:start;font-size:14px}</style>
+<script>{const n={present:"Present",voting:"Present and voting",absent:"Absent",raised:"Raised",paper:"Document",slip:"Amendment",cord:"Tied to clause",chit:"Chit",wall:"On the wall",blank:"Blank the wall",hold:"Pause",resume:"Resume",gavel:"On the record",record:"Record",pencil:"AI note"};document.body.insertAdjacentHTML('beforeend',Object.keys(n).map(k=>`<div>${Secretariat.glyph(k,32)}<span>${n[k]}</span></div>`).join(''))}</script>
+<script>Secretariat.fit()</script>
+</body></html>

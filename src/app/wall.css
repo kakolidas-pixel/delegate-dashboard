@@ -1,0 +1,129 @@
+/*
+ * The Chamber Display's compositions. Drawn at 1280 x 720; every length is in
+ * cqw (12.8px at 1280), so a scene scales as one piece and never reflows.
+ * Safe margins: 56px at the sides and 48px top and bottom. Smallest text 28px.
+ * Grounds, parchment and brass are recorded in design-system/DESIGN.md.
+ */
+@layer components {
+  .wl { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--table); color: var(--on-table); font-size: 2.1875cqw; line-height: 1.3; }
+  .wl-blank { background: var(--table-low); }
+  .wl-parchment { background: var(--parchment); color: var(--ink); --on-table: var(--ink); --on-table-muted: var(--ink-muted); --seam-strong: var(--ink-muted); }
+  :where(.wl) :where(p, ol, ul) { margin: 0; padding: 0; list-style: none; }
+
+  .wl-fill { position: absolute; inset: 0; padding: 3.75cqw 4.375cqw; display: flex; flex-direction: column; gap: 1.6cqw; }
+  .wl-fill.wl-bleed { padding: 0; }
+  .wl-column { gap: 1.4cqw; }
+  .wl-grow { flex: 1 1 0; min-width: 0; min-height: 0; }
+  .wl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 2cqw; }
+  .wl-top > :last-child:not(:first-child) { text-align: right; max-width: 50%; }
+  .wl-under { display: flex; align-items: flex-end; gap: 2.6cqw; }
+  .wl-foot { margin-top: auto !important; }
+
+  .wl-heading { margin: 0; font-family: var(--font-placard); font-weight: 750; line-height: 0.98; font-variation-settings: "wdth" 92; overflow-wrap: anywhere; }
+  .wl-line { font-size: 2.1875cqw; overflow-wrap: anywhere; }
+  .wl-big { font-size: 3.75cqw; font-weight: 650; }
+  .wl-strong { font-weight: 700; }
+  .wl-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .wl-display { font-family: var(--font-placard); font-weight: 750; line-height: 1.02; }
+  .wl-fit { overflow: hidden; overflow-wrap: anywhere; line-height: 1.18; }
+  .wl-topic { flex: none; height: 8cqw; }
+  .wl-clause { font-family: var(--font-text); font-weight: 450; line-height: 1.4; }
+  /* Brass: one rule, at a moment of record. */
+  .wl-roll { display: flex; flex-wrap: wrap; gap: 0.3cqw 1.6cqw; margin: 0; padding: 0; list-style: none; font-size: 1.5cqw; }
+  .wl-brass { width: 9cqw; height: 0.5cqw; margin: 0; border: 0; background: var(--brass); flex: none; }
+  .wl-mark { position: absolute; right: 4.375cqw; bottom: 0.9cqw; font-size: 1.4cqw; opacity: 0.75; }
+  .wl-sample { position: absolute; left: 0; right: 0; top: 0; z-index: 2; background: var(--brass); color: var(--ink); text-align: center; font-size: 1.4cqw; font-weight: 700; line-height: 1.6; }
+  .wl-lost { position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 6px 12px; background: var(--signal); color: var(--on-signal); font-weight: 650; }
+
+  .wl .placard .down { font-size: calc(var(--w) * 0.11); }
+  .wl-cards .placard .down { font-size: calc(var(--w) * 0.2); bottom: 30%; }
+  /* The design preview keeps a hero card on its foot; small ones lift only a little, clear of their neighbours. */
+  .wl .placard[data-posture="floor"] .face { background: var(--signal); color: var(--on-signal); transform: translateY(-10%); }
+  .wl-hero .placard[data-posture="floor"] .face, .wl-facing .placard[data-posture="floor"] .face, .wl-robin .placard[data-posture="floor"] .face { transform: none; }
+  .wl .time[data-phase="final"] .placard .face, .wl .time[data-phase="over"] .placard .face { background: var(--paper-white); }
+  .wl .time { color: var(--on-table); }
+  .wl .time[data-phase="final"], .wl .time[data-phase="over"] { color: var(--ink); --on-table-muted: var(--ink); }
+  .wl-hero { padding-top: 1cqw; }
+  .wl-cards { display: grid; justify-content: start; align-content: start; padding-top: 0.6cqw !important; }
+  .wl-cards li { line-height: 0; }
+  .wl-cards li > * { line-height: 1.3; }
+
+  .wl-speaking { flex: 1; min-height: 0; display: flex; justify-content: space-between; gap: 3cqw; }
+  .wl-speaking-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.2cqw; }
+  .wl-speaking-main .wl-under { margin-top: auto; }
+  .wl-speaking-main .wl-under > div:last-child { flex: 1; }
+  .wl-speaking-main:has(.wl-topic) .wl-hero .placard { height: 14cqw; }
+  .wl-next { width: 23.5cqw; flex: none; }
+  .wl-next ol { display: grid; gap: 1cqw; margin-top: 1cqw; }
+  .wl-next li { line-height: 0; }
+  .wl-note { background: var(--paper-white); color: var(--ink); padding: 0.6cqw 1.2cqw; }
+
+  .wl-robin { justify-content: space-between; align-items: center; padding-top: 1cqw; }
+  .wl-facing { display: flex; align-items: flex-end; justify-content: space-between; gap: 3cqw; padding-top: 3cqw; }
+  .wl-facing .placard { margin-top: 1cqw; }
+
+  .wl-division { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1.1fr 1fr; }
+  .wl-side { display: flex; flex-direction: column; align-items: center; gap: 1cqw; padding: 3.75cqw 1cqw; min-width: 0; }
+  .wl-side ol { display: grid; gap: 0.8cqw; margin-top: auto; }
+  .wl-side li { line-height: 0; }
+  .wl-side-title { font-family: var(--font-placard); font-weight: 750; font-size: 4.6875cqw; }
+  .wl-division .wl-against { border-right: 2px solid var(--seam-strong); }
+  .wl-division .wl-for { border-left: 2px solid var(--seam-strong); }
+  .wl-middle { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqw; text-align: center; padding: 3.75cqw 1cqw; }
+
+  .wl-window { flex: 1; display: flex; justify-content: space-between; align-items: flex-end; gap: 3cqw; }
+  .wl-scan { display: grid; justify-items: end; gap: 1cqw; max-width: 34cqw; text-align: right; }
+  .wl-qr { display: block; }
+  .wl-qr-missing { width: 25cqw; height: 25cqw; display: grid; place-items: center; text-align: center; padding: 2cqw; border: 2px dashed var(--seam-strong); }
+
+  .wl-comparison { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw; }
+  .wl-comparison .sheet { display: flex; flex-direction: column; gap: 1.6cqw; padding: 2.4cqw; min-height: 0; }
+  .wl-split { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) 12.2cqw; }
+  .wl-split > .wl-fill { position: static; min-height: 0; padding-bottom: 1.6cqw; }
+  .wl-fill.wl-bar { position: relative; inset: auto; flex-direction: row; align-items: center; gap: 3cqw; padding: 0 4.375cqw; }
+  .wl-bar .placard { height: 7.8cqw; }
+
+  .wl-vote { position: absolute; inset: 0; display: grid; grid-template-columns: 25cqw 1fr 25cqw; }
+  .wl-vote > .wl-against { background: var(--ballot-against); color: #f4f7f2; padding: 4cqw 3cqw; }
+  .wl-vote > .wl-for { background: var(--ballot-for); color: var(--ink); padding: 4cqw 3cqw; text-align: right; }
+  .wl-question { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1cqw; padding: 3.75cqw 3cqw; min-height: 0; }
+  .wl-question .wl-fit { align-self: stretch; display: grid; align-content: center; }
+  .wl-counts { display: grid; grid-template-columns: 1fr 1.6fr 1fr; align-items: end; gap: 2cqw; }
+  .wl-counts p:nth-child(2) { text-align: center; }
+  .wl-counts p:last-child { text-align: right; }
+  .wl-counts b { display: block; font-family: var(--font-placard); font-size: 8cqw; line-height: 0.9; }
+  .wl-proportion { min-height: 0; height: 6cqw; margin: 1cqw 0; flex: none; }
+  .wl-proportion > div { padding: 0; }
+  .wl-proportion .bar { width: 0.6cqw; margin-right: -0.3cqw; top: -1cqw; bottom: -1cqw; }
+
+  .wl-scrapped { flex-direction: row; gap: 4cqw; }
+  .wl-scrapped > .sheet { width: 34cqw; flex: none; }
+  .wl-scrapped > .wl-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .wl-notice { flex: 1; display: flex; flex-direction: column; gap: 2cqw; padding: 4cqw; min-height: 0; outline: 1px solid var(--rule); }
+  .wl-laid { margin-top: auto; padding: 0; }
+
+  .wl-document { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--parchment); color: var(--ink); }
+  .wl-pdf { position: relative; overflow: hidden; min-height: 0; margin: 2.8cqw 4.375cqw 1cqw; }
+  .wl-pdf-sheet { position: absolute; left: 0; top: 0; }
+  .wl-pdf-sheet > canvas { display: block; }
+  .wl-pdf-sheet > i { position: absolute; background: #ff6f4266; outline: 2px solid var(--signal-deep); mix-blend-mode: multiply; }
+  .wl-strip { display: flex; align-items: center; gap: 2cqw; padding: 0.8cqw 4.375cqw 2.6cqw; }
+  .wl-strip .wl-heading + .wl-line { font-size: 2.1875cqw; }
+  .wl-document + .wl-mark { display: none; }
+
+  .holding-line { margin: 2cqw 0 0; font-size: 2.8125cqw; font-weight: 650; }
+
+  /* The wall does not move for now: no animation or transition, the placards' own included. */
+  .wl, .wl * { animation: none !important; transition: none !important; }
+
+  .wl-motions { flex-direction: row; gap: 3cqw; }
+  .wl-hand { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1.4cqw; }
+  .wl-queue { width: 36cqw; flex: none; }
+  .wl-queue ol { display: grid; gap: 1cqw; margin-top: 1cqw; }
+  .wl-queue li { height: 7.8cqw; display: flex; align-items: center; gap: 1.4cqw; padding: 0 1.4cqw; background: var(--paper-white); color: var(--ink); overflow: hidden; }
+  .wl-queue li > b { font-family: var(--font-placard); font-size: 3.75cqw; }
+  .wl-queue li > span { display: grid; min-width: 0; font-size: 2.1875cqw; line-height: 1.2; }
+  .wl-queue li > span > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .wl-behind { opacity: 0.55; }
+}

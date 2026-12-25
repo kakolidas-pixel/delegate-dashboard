@@ -1,0 +1,7 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CommandLine, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>body{padding:24px 32px}.command{padding:20px 24px}</style>
+<div class="command"><label class="line"><span style="font-weight:650">The Chair</span><input value="recognizes ken" aria-label="Command" role="combobox" aria-expanded="true" aria-controls="l"><span class="key">Ctrl K</span></label>
+<ul id="l" role="listbox"><li role="option" aria-selected="true"><span>recognizes <b>Kenya</b> for 90 seconds</span><span class="muted">Enter</span></li><li role="option"><span>recognizes <b>Kenya</b> for a point of order</span><span class="muted">After this speech</span></li><li role="option"><span>marks <b>Kenya</b> absent</span></li></ul></div>
+<script>{const l=[...document.querySelectorAll('li')],i=document.querySelector('input');let k=0;i.onkeydown=e=>{const d=e.key=='ArrowDown'?1:e.key=='ArrowUp'?-1:0;if(d){e.preventDefault();k=(k+d+l.length)%l.length;l.forEach((x,j)=>x.setAttribute('aria-selected',j==k))}}}</script>
+<script>Secretariat.fit()</script>
+</body></html>

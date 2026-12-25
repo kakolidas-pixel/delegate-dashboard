@@ -1,0 +1,48 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Console, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>
+.con{width:1360px;height:860px;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);overflow:hidden}
+#floor .face{transform:none}
+.zones{display:grid;grid-template-columns:1fr 316px 372px;min-height:0}
+.zones>*{min-width:0;border-left:1px solid var(--seam)}.zones>:first-child{border:0}
+h2{font:650 21px/1.15 var(--font-placard);font-variation-settings:"wdth" 90;margin:0}
+.pad{padding:20px 24px}
+.bench{display:grid;grid-template-columns:repeat(21,1fr);gap:18px 6px;padding:18px 24px 18px;background:var(--table);border-top:1px solid var(--seam)}
+.bench .placard{--w:100%;width:100%;perspective:150px}.bench .placard .down{font-size:13px;bottom:22%}.bench .placard .face{aspect-ratio:auto}.bench .placard{aspect-ratio:2.2/1}.bench .face>b{font-size:52cqh}
+.steps{list-style:none;margin:0;padding:0}.steps li{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--rule)}.steps li:first-child{border:0}
+.steps li[aria-current]{font-weight:700;background:var(--ink);color:var(--paper-white);margin:0 -12px;padding:9px 12px}
+</style>
+<div class="con">
+<nav class="order" aria-label="Sections"><span class="name">The Secretariat</span><a href="#c" aria-current="page">The Chamber</a><a href="#d">Delegation Register</a><a href="#o">Document Registry</a><a href="#a">Amendment Ledger</a><a href="#s">Correspondence</a><a href="#r">Record of Proceedings</a><a class="end" href="#p">Production</a><a href="#t">Settings</a></nav>
+<div class="zones">
+ <section class="time" id="t" aria-label="The floor" style="padding:22px 28px;display:grid;grid-template-rows:auto 1fr auto auto;gap:14px">
+  <div style="display:flex;justify-content:space-between"><h2>Opening speeches</h2><span>Session 2, agenda A</span></div>
+  <div id="floor" style="align-self:center"></div>
+  <div style="display:flex;align-items:end;justify-content:space-between"><div class="digits" style="font-size:132px"></div><span style="font-size:18px;padding-bottom:6px">of 1:30</span></div>
+  <div style="display:flex;gap:8px"><button class="btn" id="hold" type="button">Pause <kbd>Space</kbd></button><button class="btn quiet" id="more" type="button">Add 30 s</button><button class="btn quiet" type="button">Yield</button><button class="btn quiet" id="next" type="button" style="margin-left:auto">Next speaker <kbd>N</kbd></button></div>
+ </section>
+ <section class="pad"><h2 style="margin-bottom:10px">Next to speak</h2><ol class="queue" id="q"></ol><p class="muted" style="font-size:14px;margin:14px 0 0">In roll call order. Four absent delegations are left out.</p></section>
+ <section style="display:grid;grid-template-rows:auto 1fr">
+  <div class="pad" style="padding-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>On the wall</h2><button class="btn quiet" type="button" id="blank">Blank it</button></div>
+   <div id="wall" class="time" style="height:150px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between"><span id="wp"></span><span class="digits" style="font-size:44px"></span></div></div>
+  <div class="sheet white" style="padding:20px 28px"><div class="stock"><b>Order of proceedings</b><span>38 of 42 present</span></div>
+   <ol class="steps"><li><span>Roll call</span><span>Done</span></li><li aria-current="step"><span>Opening speeches</span><span>22 of 38</span></li><li><span>Lobbying</span></li><li><span>Formal debate</span></li><li><span>Amendments</span></li><li><span>Final vote</span></li></ol></div>
+ </section>
+</div>
+<div class="command"><label class="line"><span style="font-weight:650">The Chair</span><input id="cmd" aria-label="Command" placeholder="recognizes, opens, extends, puts to the vote"><span class="key">Ctrl K</span></label></div>
+<div class="bench" id="bench" aria-label="All delegations"></div>
+</div>
+<script>{const s=Secretariat;const D=[["AUS","Australia"],["AUT","Austria"],["BRA","Brazil"],["CAN","Canada"],["TCD","Chad"],["CHL","Chile"],["CHN","China"],["COL","Colombia"],["CIV","Côte d’Ivoire"],["CUB","Cuba"],["COD","Dem. Rep. of the Congo","Democratic Republic of the Congo"],["EGY","Egypt"],["FRA","France"],["DEU","Germany"],["GHA","Ghana"],["IND","India"],["IDN","Indonesia"],["IRN","Iran"],["IRL","Ireland"],["ISR","Israel"],["ITA","Italy"],["JPN","Japan"],["KEN","Kenya"],["MEX","Mexico"],["NLD","Netherlands"],["NZL","New Zealand"],["NGA","Nigeria"],["NOR","Norway"],["PAK","Pakistan"],["POL","Poland"],["QAT","Qatar"],["KOR","Republic of Korea"],["RUS","Russian Federation"],["RWA","Rwanda"],["SAU","Saudi Arabia"],["ZAF","South Africa"],["CHE","Switzerland"],["TUR","Türkiye"],["UKR","Ukraine"],["GBR","United Kingdom"],["USA","United States"],["VNM","Viet Nam"]];
+const out=["CUB","GHA","QAT","CHE"],pv=["AUT","CHN","EGY","FRA","IND","KEN","NZL","NOR","RUS","UKR","GBR","USA"];
+const post=c=>out.includes(c)?"absent":pv.includes(c)?"voting":"present";
+let at=D.findIndex(d=>d[0]=="JPN");const order=D.map((d,i)=>i).filter(i=>!out.includes(D[i][0]));
+const $=i=>document.getElementById(i);$('bench').innerHTML=D.map(d=>s.placard(d[0],post(d[0]),{full:d[2]||d[1],button:1})).join('');
+const cards=[...$('bench').children];
+function floor(){const n=D[at][1];$('floor').innerHTML=s.placard(n,"floor",{w:"612px"});$('wp').innerHTML=s.placard(n,"present",{w:"190px"});cards.forEach((c,i)=>s.setPosture(c,i==at?"floor":post(D[i][0])));
+ const k=order.indexOf(at);$('q').innerHTML=order.slice(k+1,k+8).map(i=>`<li>${s.placard(D[i][1],post(D[i][0]))}<span>${D[i][1]}</span></li>`).join('');s.fit()}
+floor();const c=s.runTime($('t'),90,52);const w=$('wall');setInterval(()=>{s.paintTime(w,c.left,90)},200);s.paintTime(w,c.left,90);
+const hold=()=>{$('hold').firstChild.data=(c.toggle()?'Pause ':'Resume ')},next=()=>{at=order[(order.indexOf(at)+1)%order.length];floor();c.set(90)};
+$('hold').onclick=hold;$('more').onclick=()=>c.set(c.left+30);$('next').onclick=next;$('blank').onclick=e=>{const o=w.style.visibility=='hidden';w.style.visibility=o?'':'hidden';e.target.textContent=o?'Blank it':'Restore'};
+onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key=='k'){e.preventDefault();$('cmd').focus()}if(/INPUT|BUTTON/.test(e.target.tagName))return;if(e.key==' '){e.preventDefault();hold()}if(e.key=='n')next()};
+}</script>
+<script>Secretariat.fit()</script>
+</body></html>

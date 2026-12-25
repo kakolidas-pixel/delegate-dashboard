@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "profile": {
+    "officialName": "Synthetic Island Federation",
+    "capital": "Port Fixture",
+    "government": "Invented federal parliamentary state, for testing only.",
+    "echelons": [
+      { "term": "Joint Headquarters", "type": "command" },
+      { "term": "Fleet", "type": "fleet" },
+      { "term": "Flotilla", "type": "flotilla" },
+      { "term": "Squadron", "type": "squadron" },
+      { "term": "Air Wing", "type": "wing" }
+    ],
+    "capabilities": [{ "name": "Maritime patrol", "value": "Moderate", "note": "" }]
+  },
+  "installations": [
+    { "key": "harbour", "name": "Fixture Naval Station", "category": "Naval station", "latitude": -3.0, "longitude": -28.0 }
+  ],
+  "formations": [
+    { "key": "hq", "name": "National", "echelon": "Joint Headquarters" },
+    { "key": "fleet", "parent": "hq", "name": "Home", "echelon": "Fleet", "station": "harbour" },
+    { "key": "flot", "parent": "fleet", "name": "1st Patrol", "echelon": "Flotilla" },
+    { "key": "wing", "parent": "fleet", "name": "Maritime", "echelon": "Air Wing" },
+    { "key": "sqn", "parent": "wing", "name": "101", "echelon": "Squadron" }
+  ],
+  "equipment": [
+    { "name": "Test patrol vessel", "category": "Vessel", "quantity": 5, "allocations": [{ "formation": "flot", "quantity": 4 }] },
+    { "name": "Test patrol aircraft", "category": "Aircraft", "quantity": 3, "allocations": [{ "formation": "sqn", "quantity": 3 }] }
+  ]
+}

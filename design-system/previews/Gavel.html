@@ -1,0 +1,7 @@
+<!doctype html><html lang="en" data-theme="baize"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Gavel, The Secretariat</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><script src="../secretariat.js"></script></head><body>
+<style>body{padding:28px 32px;display:flex;gap:24px}</style>
+<button class="gavel" type="button" data-again="Press again to publish" data-done="Result published" style="width:340px"><i></i><i></i><span>Publish result</span></button>
+<button class="gavel" type="button" data-knock="1" id="k" style="width:340px"><i></i><i></i><span>Press again to adjourn</span></button>
+<script>Secretariat.gavel(document.querySelector('.gavel'))</script>
+<script>Secretariat.fit()</script>
+</body></html>
