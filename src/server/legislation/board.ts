@@ -7,6 +7,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { PROPOSED_LIMIT, RELATIONS, type Relation } from "../../lib/amendment";
 import { analyse, changeMarkers, describeMarkers, suggestOrder } from "../../lib/legislation/analysis";
+import { detailSignals } from "../../lib/legislation/screen";
 import { applyChange, findIn } from "../../lib/legislation/apply";
 import { assessIntegrity, integrityLine, type Adopted } from "../../lib/legislation/integrity";
 import { captureElectorate, checkCounts, VotingError, type VoteTally } from "../../lib/voting/rules";
@@ -475,7 +476,8 @@ function deskResolution(tx: Reader, documentId: number, now: number, names: Map<
       subclauses: a.rangeStart === null && !a.position ? (found?.clause.children.length ?? 0) : 0,
       clauseNow: found ? wholeText(stripClause(found.clause)) : null,
       contextChanged: !a.outcome && contextChanged(tx, a, doc),
-      markers: describeMarkers(changeMarkers(changeOf(a))),
+      // Immediate, by rule: no model and no queue.
+      markers: [describeMarkers(changeMarkers(changeOf(a))), ...detailSignals(a.operation === "insert" ? "" : a.originalText, a.operation === "delete" ? "" : changeOf(a).proposedText)].filter(Boolean).join(". "),
       classification: a.classification,
       classifiedBy: a.classifiedBy,
       vote: a.vote && !a.outcome ? VoteSnapshot.parse(JSON.parse(a.vote)) : null,

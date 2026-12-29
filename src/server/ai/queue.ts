@@ -159,13 +159,17 @@ function stale(db: Db, job: Job, settings: AiSettings) {
  * answer already given to the same request is reused, and a long document gives
  * way between pieces to anything more urgent.
  */
-function forJob(db: Db, provider: AiProvider, job: Job, settings: AiSettings, used: string[], now: () => number): AiProvider {
+function forJob(db: Db, provider: AiProvider, job: Job, settings: AiSettings, used: string[], spoke: { yes: boolean }, now: () => number): AiProvider {
   const limit = (signal?: AbortSignal) => AbortSignal.any([signal!, AbortSignal.timeout(routeOf(settings, job.kind).timeoutSeconds * 1000)].filter(Boolean));
   let asked = 0;
   return {
     testConnection: (signal) => provider.testConnection(signal),
     listModels: (signal) => provider.listModels(signal),
-    embed: (request) => provider.embed({ ...request, signal: limit(request.signal) }),
+    embed: async (request) => {
+      const vectors = await provider.embed({ ...request, signal: limit(request.signal) });
+      spoke.yes = true;
+      return vectors;
+    },
     analyse: async <T>(request: AnalysisRequest<T>) => {
       const { model, system, user, temperature, contextTokens, maxTokens } = request;
       const key = createHash("sha256").update(JSON.stringify([model, system, user, temperature, contextTokens, maxTokens])).digest("hex");
@@ -179,6 +183,7 @@ function forJob(db: Db, provider: AiProvider, job: Job, settings: AiSettings, us
       }
       const answer = await provider.analyse({ ...request, signal: limit(request.signal) });
       state.lastModel = model;
+      spoke.yes = true;
       asked++;
       db.insert(aiCall).values({ key, result: JSON.stringify(answer), createdAt: new Date(now()) }).onConflictDoNothing().run();
       db.update(aiJob).set({ progress: String(used.length) }).where(eq(aiJob.id, job.id)).run();
@@ -216,11 +221,13 @@ export async function runNext(db: Db, make: ProviderFactory = ollama, now: () =>
   state.running = { id: job.id, controller };
   const started = now();
   const used: string[] = [];
+  const spoke = { yes: false };
   try {
     const kind = job.kind as AiFeature;
-    const result = await runTask(kind, JSON.parse(job.input) as Inputs[typeof kind], forJob(db, make(settings), job, settings, used, now), settings, controller.signal);
+    const result = await runTask(kind, JSON.parse(job.input) as Inputs[typeof kind], forJob(db, make(settings), job, settings, used, spoke, now), settings, controller.signal);
     const latencyMs = now() - started;
-    reachable({ latencyMs });
+    // An answer by rule or from the store says nothing about Ollama.
+    if (spoke.yes) reachable({ latencyMs });
     // The text may have changed while the model was reading it.
     if (stale(db, job, settings)) dropStale();
     else {

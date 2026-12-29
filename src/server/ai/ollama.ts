@@ -95,7 +95,7 @@ export class OllamaProvider implements AiProvider {
     return models.map((m) => ({ name: m.name, sizeBytes: m.size ?? null }));
   }
 
-  async analyse<T>({ model, system, user, schema, contextTokens, maxTokens, temperature, threads, keepAliveMinutes, signal }: AnalysisRequest<T>): Promise<T> {
+  async analyse<T>({ model, system, user, schema, format, contextTokens, maxTokens, temperature, threads, keepAliveMinutes, signal }: AnalysisRequest<T>): Promise<T> {
     const reply = await this.call(
       "/api/chat",
       Chat,
@@ -108,7 +108,7 @@ export class OllamaProvider implements AiProvider {
         stream: false,
         // No extended reasoning. Set here, not by a marker in the prompt.
         think: false,
-        format: z.toJSONSchema(schema),
+        format: z.toJSONSchema(format ?? schema),
         options: { temperature, seed: 1, num_ctx: contextTokens, num_predict: maxTokens, num_thread: threads },
         keep_alive: `${keepAliveMinutes}m`,
       },

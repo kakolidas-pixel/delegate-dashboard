@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.27.0 — Fixes from the HAL benchmark
+
+- Technical or substantive is screened by rule first; a model is asked only about apparent spelling slips.
+- Every answer schema asks for the reason before the verdict. Inconsistent answers show as unsure or possible.
+- Equivalence and conflict compare the two proposals with each other, not each with the words it replaces.
+- Contradiction findings state what differs and quote both clauses; uncertain ones show as possible inconsistencies.
+- Findings that cite no sent clause are kept and shown, not silently reduced to a clean result.
+- Page marks and headings are read by rule. Text addressed to a model is marked (a heuristic).
+- Amendment analyses are queued before resolution analyses. Rule-only answers no longer mark Ollama reachable.
+- Benchmark widened and checks that reasoning is off. **Not yet run on HAL.** Not checked in a browser. No migration.
+
 ## 0.26.0 — Local AI on the server
 
 - Ollama now runs on the server itself. Only loopback addresses are accepted, and cloud models are refused. `CLAUDE.md` sections 2, 21 and 22 and `crisis.md` section 19 are revised.

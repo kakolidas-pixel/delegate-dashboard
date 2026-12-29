@@ -72,7 +72,7 @@ const OPENER =
   /^(?:(?:deeply|further|fully|also|gravely|strongly|keenly|once again)\s+)?(acknowledging|affirming|alarmed|approving|aware|bearing|believing|concerned|confident|considering|contemplating|convinced|declaring|deploring|desiring|emphasizing|emphasising|expecting|expressing|fulfilling|guided|having|keeping|mindful|noting|observing|reaffirming|realizing|realising|recalling|recognizing|recognising|referring|seeking|stressing|taking|underlining|viewing|welcoming)\b/i;
 const VERB =
   /^(?:(?:further|also|strongly|once again)\s+)?(accepts|affirms|approves|authorizes|authorises|calls|condemns|confirms|congratulates|decides|declares|demands|deplores|designates|directs|emphasizes|emphasises|encourages|endorses|expresses|invites|notes|proclaims|reaffirms|recommends|regrets|reminds|requests|resolves|solemnly|stresses|supports|takes|trusts|urges)\b/i;
-const PAGE_NUMBER = /^(page\s+)?\d{1,3}(\s*(of|\/)\s*\d{1,3})?$|^[-–]\s*\d{1,3}\s*[-–]$/i;
+export const PAGE_NUMBER = /^(page\s+)?\d{1,3}(\s*(of|\/)\s*\d{1,3})?$|^[-–]\s*\d{1,3}\s*[-–]$/i;
 
 const box = ({ page, x, y, w, h }: Line): Box => ({ page, x, y, w, h });
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;

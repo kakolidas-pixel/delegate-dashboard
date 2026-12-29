@@ -192,11 +192,11 @@ export function autoEnqueue(db: Db, now = new Date()) {
 
   let queued = 0;
   const memo: Memo = new Map();
-  for (const { id } of documents) {
-    for (const kind of on.filter((k) => k.startsWith("doc_"))) queued += askAnalysis(db, AUTOMATIC_ACTOR, { kind, documentId: id }, now, true, memo);
+  // Amendments first: their summaries are wanted sooner than a resolution's.
+  for (const { id } of documents)
     for (const a of open.filter((a) => a.documentId === id))
       for (const kind of on.filter((k) => k.startsWith("amendment_"))) queued += askAnalysis(db, AUTOMATIC_ACTOR, { kind, documentId: id, amendmentId: a.id }, now, true, memo);
-  }
+  for (const { id } of documents) for (const kind of on.filter((k) => k.startsWith("doc_"))) queued += askAnalysis(db, AUTOMATIC_ACTOR, { kind, documentId: id }, now, true, memo);
   swept.set(db, seen);
   return queued;
 }

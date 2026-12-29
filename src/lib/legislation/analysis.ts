@@ -30,10 +30,10 @@ export const wordDiff = (from: string, to: string): Segment[] =>
 export const MARKERS = {
   negation: ["not", "no", "never", "neither", "nor", "none", "without", "cannot", "prohibit", "prohibits", "prohibited", "prohibiting", "ban", "bans", "banned", "refrain", "refrains"],
   obligation: ["shall", "must", "decides", "demands", "requires", "required", "obliges", "obliged", "mandates", "mandatory", "binding"],
-  discretion: ["may", "might", "should", "could", "can", "invites", "encourages", "recommends", "urges", "requests", "suggests", "consider", "considers", "voluntary", "calls upon", "as appropriate", "where appropriate", "if appropriate"],
+  discretion: ["may", "might", "should", "could", "can", "permitted", "allowed", "authorized", "authorised", "invites", "encourages", "recommends", "urges", "requests", "suggests", "consider", "considers", "voluntary", "calls upon", "as appropriate", "where appropriate", "if appropriate"],
   scope: ["all", "any", "each", "every", "some", "certain", "only", "solely", "exclusively", "including", "such as", "in particular", "inter alia", "limited to", "entire", "universal"],
   exception: ["except", "excepting", "unless", "excluding", "exempt", "exempts", "other than", "notwithstanding", "save for", "save where", "without prejudice"],
-  condition: ["if", "when", "where", "provided that", "provided", "subject to", "conditional", "pending", "until", "within", "before", "after", "as long as", "so long as", "consistent with", "in accordance with", "whenever"],
+  condition: ["if", "when", "where", "provided that", "provided", "subject to", "conditional", "pending", "until", "within", "before", "after", "as long as", "so long as", "during", "while", "consistent with", "in accordance with", "whenever"],
 } as const;
 export type MarkerKind = keyof typeof MARKERS;
 export const MARKER_LABELS: Record<MarkerKind, string> = {

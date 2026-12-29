@@ -32,7 +32,10 @@ export type AnalysisRequest<T> = {
   model: string;
   system: string;
   user: string;
+  /** What the reply is checked against. */
   schema: z.ZodType<T>;
+  /** What the model is held to while writing, where that is narrower than the check. */
+  format?: z.ZodType<unknown>;
   contextTokens: number;
   maxTokens: number;
   temperature: number;

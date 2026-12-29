@@ -2,7 +2,7 @@
 
 The application and Ollama run on the same machine (HAL: Intel i5-8265U, 4 cores and 8 threads, 14 GiB usable, no GPU, Node 24). The application talks to Ollama's native API at `http://127.0.0.1:11434` and to nothing else. With Ollama stopped, everything except the suggestions works as before.
 
-**Not yet tried with a real model.** All tests use a scripted or imitation model. Nothing has been run on HAL: no latency, memory or accuracy figure exists. Run the benchmark below before relying on any of it.
+**0.26.0 was benchmarked on HAL** (2026-12-29, Ollama 0.40.17, 3 runs of 13 cases): 15 of 39 answers as expected, none failed, median 30.9 s, 95th percentile 55.2 s. **0.27.0 has not been run with a real model**: its tests use a scripted one, so no accuracy or latency claim is made for it. Run the benchmark below before relying on it.
 
 All answers are advisory and shown only on the Board's screens. The model is given no tools, its reply must match a fixed schema, and no code turns a reply into an action. No reply has a field for new wording.
 
@@ -32,7 +32,7 @@ Set centrally in `TASKS` in `src/lib/ai.ts`; the Board can change the model tier
 | Tier | Default model | Tasks (answer limit in tokens) |
 | --- | --- | --- |
 | Routine | `qwen3:1.7b` | structure (800), doc_summary (500), doc_checks (700), amendment_summary (250), crisis_summary (700), crisis_extraction (700), crisis_grouping (700) |
-| Complex | `qwen3:4b` | doc_contradictions (800), doc_redundancy (700), doc_ambiguity (800), doc_crossref (800), amendment_implications (600), amendment_consistency (600), equivalence (500), conflict (600), materiality (400), crisis_contradiction (900), crisis_continuity (900) |
+| Complex | `qwen3:4b` | doc_contradictions (800), doc_redundancy (700), doc_ambiguity (800), doc_crossref (800), amendment_implications (600), amendment_consistency (600), equivalence (200), conflict (250), materiality (150), crisis_contradiction (900), crisis_continuity (900) |
 | Embedding | `nomic-embed-text` | see below |
 
 `nomic-embed-text` writes no text. It turns wording into numbers so that closeness in meaning can be measured, and is used in two places only: **Find related proposals** in the Amendment Ledger, and the similarity figure beside an equivalence answer. A similarity score says what is worth reading, not what agrees: opposite proposals can score very high.
@@ -45,7 +45,30 @@ Every request to a language model sends `think: false`, temperature 0.1, `num_ct
 
 `structure`, `doc_summary`, `doc_checks`, `doc_contradictions`, `doc_redundancy`, `doc_ambiguity`, `doc_crossref`, `amendment_summary`, `amendment_implications`, `amendment_consistency`, `equivalence`, `conflict`, `materiality`, `crisis_summary`, `crisis_extraction`, `crisis_grouping`, `crisis_contradiction`, `crisis_continuity`.
 
-Each has a version number. Bump it when the instruction or answer shape changes.
+Each has a version number. Bump it when the instruction, the answer shape or the rules applied to that answer change.
+
+The model writes fields in schema order, so every schema asks for the reason before the verdict. The text is sent between `<data>` tags with a one-line reminder after it.
+
+## Rules around the model
+
+**Technical or substantive** (`lib/legislation/screen.ts`, then `materiality` in `server/ai/tasks.ts`):
+
+| Change | Answer | Model asked |
+| --- | --- | --- |
+| Only capitals, spacing, quote or dash forms, closing mark | technical | No |
+| Wording or a clause added or removed; obligation, discretion, negation, scope, exception, condition, number, timing or actor words changed | substantive ("may be, review it") | No |
+| Looks like a swapped or doubled letter or a hyphen | the model's; unsure if its reason disagrees | Yes |
+| Anything else, or wording that addresses a model | unsure, for the Board | No |
+
+The rules are word lists. They can raise a change that alters nothing, and miss one they have no word for, which is then "unsure", not technical. The spelling case can be fooled by two real words one swap apart ("casual", "causal"). No answer sets a classification: only the Board's ruling counts towards the one-third threshold. The same words are shown beside an amendment at once, without any model.
+
+**Equivalence:** the model is given the current wording once and the two rivals. Differences in obligation, discretion, negation, scope, exception, condition, number or timing are reported by rule ("each", "every" and "all" are not counted against one another). **Conflict** is left to the model.
+
+**Findings:** contradiction and cross-document answers state what differs (actor, obligation, scope, condition, time), quote both clauses, then choose direct contradiction, possible inconsistency, difference in scope or compatible. A direct contradiction is shown as *possible* if the explanation denies it, if only one clause carries a condition or exception, or if the quotations are not found in both. A finding that cannot be tied to a clause sent is set aside, shown as such, and the result is not presented as clean.
+
+**Doubtful lines:** page marks and annex or section headings are read by rule.
+
+**Instructions in submitted text:** some forms are recognised and marked on the answer. This is a heuristic and the prompt wording only lowers the risk. **Neither eliminates prompt injection.** What protects the committee is that no answer can change anything.
 
 ## Long documents
 
@@ -54,7 +77,7 @@ Clauses are referred to by position (`O2`, `O2.1`), so faulty printed numbering 
 - Summaries: each part, then a summary of the summaries, in as many rounds as needed.
 - Contradictions and redundancy: every part is read beside every other part. Cost grows with the square of the number of parts.
 - Cross-document: every part of one beside every part of the other.
-- A finding that cites a clause not sent is discarded, and the screen says how many were.
+- A finding that cites a clause not sent is set aside; the screen shows it as unplaced and does not call the result clean.
 - The related-clause check for an amendment is **targeted**: only clauses sharing at least two distinctive words are sent, and the screen says how many of how many. Use the contradiction analysis for the whole resolution.
 - Crisis summaries and extraction read long submissions whole. Comparisons between submissions give each an equal share and **say which were cut**. A single question takes at most 20 submissions and says how many were left out. Continuity is checked against the 12 latest record entries only, each shortened to 300 characters and marked so.
 - A single amendment too long for the context is refused with a message.
@@ -127,7 +150,9 @@ With no committee in session:
 npm run ai:benchmark -- --runs 3
 ```
 
-It runs invented cases through the real prompts and routing: spelling against substance, shall to may, added negation and exception, injected instructions, a genuine and an apparent contradiction, missing information and doubtful lines. Then:
+It first reports whether Ollama returned reasoning text despite `think: false`, then runs invented cases through the real rules, prompts and routing: the 13 of the 0.26.0 run with unchanged expectations, then new materiality, comparison, contradiction, gap, line, summary (including a long one and injected instructions), amendment and directive cases. Answers marked "by rule" never reached a model, so report them apart from model answers. The checks on summaries are crude word matches: read the printed summaries.
+
+Expectation notes: "apparent but compatible" still expects no direct contradiction, but a *possible inconsistency* now passes, which is more lenient than before (there was no such answer). "same effect, other words" still expects equivalent: "every contract" and "all contracts" impose the same duty here. Then:
 
 ```bash
 ollama ps

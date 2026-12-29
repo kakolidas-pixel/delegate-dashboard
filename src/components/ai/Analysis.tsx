@@ -13,7 +13,7 @@ import type { Flag, Stored } from "@/server/ai/tasks";
 import { Button } from "../ui";
 import { useSuggestions } from "./Suggestions";
 
-const CATEGORY = { contradiction: "Contradiction", ambiguity: "Ambiguity", omission: "Missing information", redundancy: "Redundancy", scope: "Difference in scope", formatting: "Formatting", clarity: "Clarity" } as const;
+const CATEGORY = { contradiction: "Contradiction", ambiguity: "Ambiguity", omission: "Missing information", redundancy: "Redundancy", scope: "Difference in scope", possible: "Possible inconsistency", formatting: "Formatting", clarity: "Clarity" } as const;
 const ASK: Record<One["kind"], string> = {
   doc_summary: "Summarise",
   doc_checks: "Check for gaps and clarity",
@@ -32,7 +32,7 @@ const name = (a: One, ref: string) => a.names[ref] ?? ref;
 function Result({ a }: { a: One }) {
   const result = a.answer!.result!;
   if ("flags" in result) {
-    const { flags, dropped } = result as unknown as { flags: Flag[]; dropped?: number };
+    const { flags, dropped, discarded } = result as unknown as { flags: Flag[]; dropped?: number; discarded?: { cited: string[]; explanation: string }[] };
     return (
       <>
         {flags.length ? (
@@ -43,15 +43,17 @@ function Result({ a }: { a: One }) {
                   {CATEGORY[f.category as keyof typeof CATEGORY] ?? f.category}, {f.clauses.map((c) => name(a, c)).join(" and ")}:
                 </b>{" "}
                 {f.explanation} <span>({f.confidence} confidence)</span>
+                {!!f.evidence?.length && <span> Quoted: {f.evidence.map((e) => `“${e}”`).join(" and ")}.</span>}
+                {f.note && <span> {f.note}</span>}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="m-0">Nothing found. That is not proof there is nothing.</p>
+          <p className="m-0">{dropped ? "Incomplete: nothing could be tied to a clause. This is not a clean result." : "Nothing found. That is not proof there is nothing."}</p>
         )}
         {!!dropped && (
           <p className="m-0">
-            {dropped} {dropped === 1 ? "finding was" : "findings were"} discarded for not citing the clauses sent.
+            {dropped} {dropped === 1 ? "finding was" : "findings were"} set aside for not citing the clauses sent. Check by hand{discarded?.length ? `: ${discarded.map((d) => d.explanation).join(" / ")}` : "."}
           </p>
         )}
       </>
@@ -114,6 +116,7 @@ function Entry({ a, suspended, onAsk }: { a: One; suspended: boolean; onAsk: () 
       {a.outdated && !answer && <p className="muted m-0 text-sm">The text has changed since this was last answered.</p>}
       {answer && (
         <div className="pencil">
+          {(answer.result as { addressed?: boolean } | null)?.addressed && <p className="m-0">The text contains wording addressed to a model. Read this answer with particular care.</p>}
           {finished ? (
             <Result a={a} />
           ) : (

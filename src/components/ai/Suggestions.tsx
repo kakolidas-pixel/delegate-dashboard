@@ -56,23 +56,22 @@ function Pencil({ answer, children }: { answer: Suggestion; children: ReactNode 
 
 export function Materiality({ answer }: { answer: Suggestion<"materiality"> }) {
   const r = answer.result;
-  const words = { technical: "Suggests technical", substantive: "Suggests substantive", unsure: "Cannot tell whether it is technical or substantive" };
-  return (
-    <Pencil answer={answer}>
-      {r && (
-        <>
-          <b>{words[r.suggestion]}.</b> {r.reason} {r.markers.length > 0 && `Turns on: ${r.markers.join("; ")}.`} The Board decides.
-        </>
-      )}
-    </Pencil>
+  const words = { technical: "Suggests technical", substantive: "May be substantive: review it", unsure: "For the Board: technical or substantive is not clear" };
+  const body = r && (
+    <>
+      <b>{words[r.suggestion]}.</b> {r.reason} {r.markers.length > 0 && `${r.markers.join(". ")}.`} {r.addressed && "The text contains wording addressed to a model."} The Board decides.
+    </>
   );
+  // A rule's finding is not the model's, and is not shown in pencil.
+  if (r?.basis === "rule") return <p className="m-0">Rule check. {body}</p>;
+  return <Pencil answer={answer}>{body}</Pencil>;
 }
 
 export function Pair({ pair }: { pair: Suggestions["pairs"][number] }) {
   const { equivalence, conflict } = pair;
   const eq = equivalence?.result;
   const co = conflict?.result;
-  const verdict = { equivalent: "May be equivalent", different: "Appear to differ", unsure: "Cannot tell whether they are equivalent" };
+  const verdict = { equivalent: "Probably equivalent in substance", different: "Possible substantive difference", unsure: "Cannot tell whether they are equivalent" };
   const relation = { conflicting: "May conflict", complementary: "May complement each other", independent: "Appear independent", unsure: "Cannot tell how they relate" };
   return (
     <div className="grid gap-2" data-testid={`pair-${pair.a}-${pair.b}`}>
@@ -87,6 +86,7 @@ export function Pair({ pair }: { pair: Suggestions["pairs"][number] }) {
         <Pencil answer={equivalence}>
           {eq && (
             <>
+              {eq.basis === "rule" && "Rule check. "}
               <b>{verdict[eq.verdict]}.</b> {eq.reason} {eq.differences.length > 0 && `Differences: ${eq.differences.join("; ")}.`}{" "}
               {eq.similarity !== undefined && `Embedding similarity ${eq.similarity.toFixed(2)}, which says nothing about legal force.`}
             </>

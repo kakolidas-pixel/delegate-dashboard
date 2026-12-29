@@ -15,10 +15,9 @@ test.use({ actionTimeout: 15_000 });
 
 let server: Server | null = null;
 function answer(system: string) {
-  if (system.includes("Two proposed amendments") && system.includes("legal effect"))
-    return { verdict: "different", differences: ["invites against requires"], reason: "The obligation differs." };
-  if (system.includes("Two proposed amendments")) return { relation: "conflicting", terms: ["decides", "invites"], explanation: "Both replace the same clause." };
-  return { suggestion: "substantive", markers: ["decides"], reason: "The meaning changes." };
+  if (system.includes("rival new wordings")) return { reason: "The obligation differs.", verdict: "different" };
+  if (system.includes("rival amendments")) return { explanation: "Both replace the same clause.", relation: "conflicting" };
+  return { summary: "It replaces the clause." };
 }
 async function startModel() {
   server = createServer((req, res) => {
@@ -124,17 +123,23 @@ test("local AI: settings, suggestions in pencil, an absent laptop and suspension
   const section = page.getByRole("region", { name: resolution.reference });
   await section.getByRole("button", { name: "Compare overlapping proposals" }).click();
   await expect(section.getByText("May conflict.").first()).toBeVisible();
-  await expect(section.getByText("Appear to differ.").first()).toBeVisible();
+  await expect(section.getByText("Possible substantive difference.").first()).toBeVisible();
   const ask = section.getByRole("button", { name: /technical or substantive/ });
   await ask.first().click();
-  await expect(section.getByText("Suggests substantive.")).toBeVisible();
+  await expect(section.getByText("May be substantive: review it.")).toBeVisible();
   await page.screenshot({ path: "test-results/screens/amendments-ai-1440x900.png", fullPage: true });
 
   // The laptop goes away: the request waits and the Board's work goes on.
   await stopModel();
-  // The first has its answer; ask about the next.
+  // Technical or substantive is answered by rule here, so a summary is what has to wait.
+  await page.goto("/settings");
+  await ai.getByLabel("Amendment: summary", { exact: true }).check();
+  await ai.getByRole("button", { name: "Save AI settings" }).click();
+  await page.goto("/amendments");
+  await page.getByRole("group", { name: "Resolution" }).getByRole("button", { name: resolution.reference, exact: true }).click();
   await section.getByRole("button", { name: /^Amendment 2/ }).click();
-  await ask.first().click();
+  const summarise = section.getByRole("button", { name: "Summarise the amendment" });
+  if (await summarise.isVisible()) await summarise.click();
   await expect(section.getByText(/waiting\. Ollama could not be reached/)).toBeVisible();
   await section.getByRole("button", { name: "Admit" }).first().click();
   await expect(section.getByRole("region", { name: "Consideration queue" }).getByRole("button", { name: /^1\s*Amendment/ })).toBeVisible();
