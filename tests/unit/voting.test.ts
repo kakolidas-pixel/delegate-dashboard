@@ -60,13 +60,13 @@ describe("thresholds", () => {
     expect(passes(tally, e)).toBe(false);
   });
 
-  it("refuses zero voters and an absent quorum", () => {
-    expect(() => captureElectorate([], "procedural", 1, NOW)).toThrow("No quorum");
-    expect(() => captureElectorate(room(0, 10), "resolution", 1, NOW)).toThrow("No quorum");
-    expect(() => captureElectorate(room(5, 10), "resolution", 1, NOW)).toThrow("No quorum");
+  it("refuses zero voters", () => {
+    expect(() => captureElectorate([], "procedural", 1, NOW)).toThrow("No voting delegations are present.");
+    expect(() => captureElectorate(room(0, 10), "resolution", 1, NOW)).toThrow("No voting delegations are present.");
+    expect(captureElectorate(room(5, 10), "resolution", 1, NOW).eligible).toHaveLength(5);
     expect(captureElectorate(room(6, 10), "resolution", 1, NOW).eligible).toHaveLength(6);
-    // Observers are neither counted for quorum nor eligible.
-    expect(() => captureElectorate([{ id: 1, voting: false, attendance: "present" }], "procedural", 1, NOW)).toThrow("No quorum");
+    // Observers are not eligible.
+    expect(() => captureElectorate([{ id: 1, voting: false, attendance: "present" }], "procedural", 1, NOW)).toThrow("No voting delegations are present.");
   });
 
   it("applies abstention restrictions by category and posture", () => {
@@ -279,14 +279,14 @@ describe("the final vote", () => {
     expect(() => cmd({ type: "vote.record", voteId: active().id, delegationId: byCode("ZEN"), choice: "for" })).toThrow("not eligible");
   });
 
-  it("lets nothing carry when quorum is gone as the ballot closes", () => {
+  it("lets nothing carry when all voting delegations leave before the ballot closes", () => {
     openFinal();
-    for (const d of snap().delegations.slice(0, 21)) mark(d.code, "absent");
+    for (const d of snap().delegations) mark(d.code, "absent");
     count(30, 0);
     expect(active().quorate).toBe(false);
     expect(() => confirm()).toThrow("Quorum was lost");
     cmd({ type: "vote.cancel", ...act() });
-    expect(() => openFinal()).toThrow("No quorum");
+    expect(() => openFinal()).toThrow("No voting delegations are present.");
     expect(resolution().disposition).toBeNull();
   });
 

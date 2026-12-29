@@ -230,9 +230,9 @@ function outcomesFor(db: Reader, instanceId: number, delegationId: number) {
 
 /** Checks that everything a draft points at is something this delegation may point at. */
 function checkContent(tx: Tx, instanceId: number, who: Author, type: DocumentType, content: Content, before: Meta, now: number): Meta {
-  const { attribution, pseudonym, partyIds, actorIds, addressee, locationIds, attachmentIds } = content;
+  const { attribution, pseudonym, partyIds, actorIds, addressee, locationIds, customPoints = [], attachmentIds } = content;
   // Keys in one order: the stored text of this is compared and hashed.
-  const meta: Meta = { attribution, pseudonym, partyIds, actorIds, addressee, locationIds, attachmentIds };
+  const meta: Meta = { attribution, pseudonym, partyIds, actorIds, addressee, locationIds, customPoints, attachmentIds };
   const active = new Set(roster(tx).map((d) => d.id));
   meta.partyIds = [...new Set(meta.partyIds)];
   if (meta.partyIds.some((p) => p === who.id || !active.has(p))) refuse("Ask other delegations on the roster to sign.");
@@ -259,7 +259,7 @@ function checkContent(tx: Tx, instanceId: number, who: Author, type: DocumentTyp
   return meta;
 }
 
-const noMeta = (): Meta => ({ attribution: "attributed", pseudonym: "", partyIds: [], actorIds: [], addressee: "", locationIds: [], attachmentIds: [] });
+const noMeta = (): Meta => ({ attribution: "attributed", pseudonym: "", partyIds: [], actorIds: [], addressee: "", locationIds: [], customPoints: [], attachmentIds: [] });
 
 /** What must be there before a text is fixed. A draft may be saved without it. */
 function checkReady(db: Reader, who: Author, type: DocumentType, v: VersionRow) {

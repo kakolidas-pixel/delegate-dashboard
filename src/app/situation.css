@@ -74,11 +74,16 @@
   .sr-monitors h2 { margin: 0 0 var(--space-2); }
   .sr-monitors .sr-stage { border: 2px solid var(--seam-strong); }
   .sr-monitors [data-live] .sr-stage { border-color: var(--signal); }
-  .sr-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); align-items: start; }
-  .sr-controls fieldset { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-4); border: 0; background: var(--table-low); }
-  .sr-controls legend { float: left; width: 100%; padding: 0; font: 650 22px/1.15 var(--font-placard); }
+  .sr-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--table-low); border: 2px solid var(--ink); margin-bottom: var(--space-4); }
+  .sr-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .sr-toolbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .sr-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-4); align-items: stretch; }
+  .sr-controls fieldset { display: grid; gap: var(--space-3); align-content: start; min-width: 0; margin: 0; padding: var(--space-4); border: 1px solid var(--seam); background: var(--table-low); }
+  .sr-controls legend { float: left; width: 100%; padding: 0 0 var(--space-2); margin-bottom: var(--space-1); border-bottom: 2px solid var(--ink); font: 650 20px/1.15 var(--font-placard); }
   .sr-controls legend + * { clear: both; }
+  .sr-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .sr-controls .btn { white-space: nowrap; }
   .sr-controls ul, .sr-controls ol { margin: 0; padding: 0; list-style: none; }
-  .sr-controls li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 36px; border-bottom: 1px solid var(--seam); }
+  .sr-controls li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 36px; border-bottom: 1px solid var(--seam); padding-block: 4px; }
   .sr-controls textarea { width: 100%; }
 }

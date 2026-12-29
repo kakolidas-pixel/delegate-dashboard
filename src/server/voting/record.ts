@@ -5,7 +5,6 @@
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { captureElectorate, countBallots, passes, VotingError, type Category, type Electorate, type Method, type RecordedMethod, type Visibility, type VoteTally } from "../../lib/voting/rules";
-import { hasQuorum } from "../../lib/majority";
 import { tallyMembers, type Member } from "../../lib/procedure/engine";
 import { recordAudit } from "../audit";
 import type { Db } from "../db/client";
@@ -66,10 +65,10 @@ export function openVoteRecord(tx: Tx, actor: Actor, o: Opening, now: number): V
   return row;
 }
 
-/** Whether the committee is quorate now, at the moment the ballot closes. */
+/** Whether at least one voting delegation is present when the ballot closes. */
 export const quorateNow = (members: Member[]) => {
   const t = tallyMembers(members);
-  return hasQuorum(t.votingPresent, t.registered);
+  return t.votingPresent > 0;
 };
 
 /** Ends balloting and fixes the count. Nothing takes effect until it is confirmed. */

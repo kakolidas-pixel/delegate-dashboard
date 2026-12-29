@@ -69,13 +69,13 @@ describe("state machine", () => {
     expect(snap().revision).toBe(before);
   });
 
-  it("will not leave the roll call without quorum", () => {
+  it("leaves the roll call without a quorum requirement and prevents present_voting from switching to present", () => {
     run({ type: "session.open" });
     run({ type: "stage.move", to: "roll_call" });
-    for (const d of snap().delegations.slice(0, 21)) mark(d.code);
-    expect(snap().counts).toMatchObject({ votingPresent: 21, quorumNeeded: 22, quorum: false });
-    expect(() => run({ type: "stage.move", to: "opening_speeches" })).toThrow(/No quorum/);
-    mark(snap().delegations[21]!.code);
+    mark("ALD", "present_voting");
+    expect(() => mark("ALD", "present")).toThrow(/cannot switch to present/);
+    mark("ALD", "absent");
+    expect(snap().delegations.find((d) => d.code === "ALD")).toMatchObject({ attendance: "absent" });
     run({ type: "stage.move", to: "opening_speeches" });
     expect(p().stage).toBe("opening_speeches");
   });

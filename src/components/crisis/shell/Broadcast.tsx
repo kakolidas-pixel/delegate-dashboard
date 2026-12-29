@@ -125,14 +125,11 @@ export function Broadcast() {
     );
 
   const wall = (
-    <div className="row">
-      <Button variant="live" onClick={() => void blank(!desk.blank, desk.displayRevision)}>
-        {desk.blank ? "Restore the wall" : "Blank the wall"}
-      </Button>
-      <a href="/display/situation" target="_blank" rel="noreferrer">
-        Open the Situation Room in a new window
+    <div className="sr-toolbar-meta">
+      <a href="/display/situation" target="_blank" rel="noreferrer" className="btn quiet">
+        Open projector
       </a>
-      <span className="muted">{screens.length ? `Screens: ${screens.join(", ")}` : "No paired screen is connected."}</span>
+      <span className="muted text-sm">{screens.length ? `Screens: ${screens.join(", ")}` : "No paired screen connected"}</span>
     </div>
   );
 
@@ -173,11 +170,16 @@ export function Broadcast() {
         </section>
       </div>
 
-      <div className="actions">
-        <Button variant="live" onClick={() => send({ type: "take" })}>
-          Take live
-        </Button>
-        <Button onClick={() => send({ type: desk.frozen ? "unfreeze" : "freeze" })}>{desk.frozen ? "Unfreeze the wall" : "Freeze the wall"}</Button>
+      <div className="sr-toolbar">
+        <div className="sr-toolbar-actions">
+          <Button variant="live" onClick={() => send({ type: "take" })}>
+            Take live
+          </Button>
+          <Button onClick={() => send({ type: desk.frozen ? "unfreeze" : "freeze" })}>{desk.frozen ? "Unfreeze the wall" : "Freeze the wall"}</Button>
+          <Button variant={desk.blank ? "live" : "quiet"} onClick={() => void blank(!desk.blank, desk.displayRevision)}>
+            {desk.blank ? "Restore the wall" : "Blank the wall"}
+          </Button>
+        </div>
         {wall}
       </div>
 
@@ -356,35 +358,37 @@ function Controls({ desk, change, send }: { desk: Desk; change: (patch: Partial<
 
       <fieldset>
         <legend>Presidential Speakers List</legend>
-        <p className="muted m-0">These act at once. The wall shows the list while that scene is live.</p>
+        <p className="muted m-0 text-sm">These act at once. The wall shows the list while that scene is live.</p>
         <Words id="sr-list" label="Title" value={speakers.title} max={60} onSave={(title) => title.trim() && send({ type: "speakers.set", title, seconds: speakers.seconds })} />
-        <div className="field">
-          <label htmlFor="sr-time">Seconds each</label>
-          <input
-            id="sr-time"
-            key={speakers.seconds}
-            type="number"
-            min={10}
-            max={3600}
-            defaultValue={speakers.seconds}
-            onBlur={(e) => {
-              const seconds = Math.min(3600, Math.max(10, Math.trunc(Number(e.target.value)) || 90));
-              if (seconds !== speakers.seconds) send({ type: "speakers.set", title: speakers.title, seconds });
-            }}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="sr-add">Add a delegation</label>
-          <select id="sr-add" value="" onChange={(e) => e.target.value && send({ type: "speakers.add", delegationId: Number(e.target.value) })}>
-            <option value="">Choose</option>
-            {desk.delegations
-              .filter((d) => !speakers.entries.some((x) => x.delegationId === d.id))
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-          </select>
+        <div className="sr-field-pair">
+          <div className="field">
+            <label htmlFor="sr-time">Seconds each</label>
+            <input
+              id="sr-time"
+              key={speakers.seconds}
+              type="number"
+              min={10}
+              max={3600}
+              defaultValue={speakers.seconds}
+              onBlur={(e) => {
+                const seconds = Math.min(3600, Math.max(10, Math.trunc(Number(e.target.value)) || 90));
+                if (seconds !== speakers.seconds) send({ type: "speakers.set", title: speakers.title, seconds });
+              }}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="sr-add">Add a delegation</label>
+            <select id="sr-add" value="" onChange={(e) => e.target.value && send({ type: "speakers.add", delegationId: Number(e.target.value) })}>
+              <option value="">Choose</option>
+              {desk.delegations
+                .filter((d) => !speakers.entries.some((x) => x.delegationId === d.id))
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+            </select>
+          </div>
         </div>
         <p className="m-0">
           <b>Has the floor:</b> {speakers.current ? names.get(speakers.current.delegationId) : "nobody"}

@@ -44,9 +44,9 @@ export function sample(scene: SceneId, now: number): SceneContent {
     case "opening_speeches":
       return { kind: "opening_speeches", ...speech("Opening speeches", ALD, "Opening speech", 90, [BAS, CAS, DOR, WES]) };
     case "motion":
-      return { kind: "motion", id: "sample", waiting: [{ id: "s2", title: "Unmoderated caucus", by: "Basmora", times: "10:00" }, { id: "s3", title: "Round robin", by: "Belcarra", times: "45s each" }], title: "Moderated consultation of the whole", topic: "Notification of commercial satellites with military capability", proposer: ALD, totalSeconds: 600, speakerSeconds: 60, requirement: "Simple majority of voting delegations present. No abstentions." };
+      return { kind: "motion", id: "sample", waiting: [{ id: "s2", title: "Unmoderated caucus", by: "Basmora", times: "10:00" }, { id: "s3", title: "Round robin", by: "Belcarra", times: "45s each" }], title: "Moderated caucus", topic: "Notification of commercial satellites with military capability", proposer: ALD, totalSeconds: 600, speakerSeconds: 60, requirement: "Simple majority of voting delegations present. No abstentions." };
     case "moderated":
-      return { kind: "moderated", topic: "Notification of commercial satellites with military capability", total: held(600, 120), ...speech("Moderated consultation", BAS, "Consultation speech", 60, [CAS, DOR, WES]) };
+      return { kind: "moderated", topic: "Notification of commercial satellites with military capability", total: held(600, 120), ...speech("Moderated caucus", BAS, "Caucus speech", 60, [CAS, DOR, WES]) };
     case "unmoderated":
       return { kind: "unmoderated", topic: "Drafting on orbital transparency", total: held(900) };
     case "round_robin":

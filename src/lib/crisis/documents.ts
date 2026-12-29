@@ -28,6 +28,10 @@ export const Content = z.strictObject({
   /** An addressee written by hand, for someone not in the directory. */
   addressee: z.string().trim().max(200).default(""),
   locationIds: several.default([]),
+  customPoints: z
+    .array(z.strictObject({ label: z.string().trim().max(80).default(""), coordinates: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]) }))
+    .max(10)
+    .optional(),
   attachmentIds: z.array(id).max(MAX_FILES).default([]),
 });
 export type Content = z.output<typeof Content>;
@@ -49,7 +53,7 @@ export const DelegateCommand = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("clarify"), clarificationId: id, answer: z.string().trim().min(1).max(MAX_TEXT) }),
   z.strictObject({ type: z.literal("share"), reportId: id, delegationIds: delegations.min(1) }),
 ]);
-export type DelegateCommand = z.output<typeof DelegateCommand>;
+export type DelegateCommand = z.input<typeof DelegateCommand>;
 
 export const BoardCommand = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("publish"), documentId, version, audience: z.enum(["public", "all"]), locationIds: several.default([]) }),

@@ -75,9 +75,11 @@ type DocumentsProps = Shared & {
   /** Documents with something the delegation has not read. */
   unread: ReadonlySet<string>;
   onShow: (recordId: string) => void;
+  pickingPoint?: boolean;
+  onPickPoint?: (cb: ((pt: [number, number]) => void) | null) => void;
 };
 
-export function Documents({ desk, onDesk, chosen, onChoose, unread, onShow }: DocumentsProps) {
+export function Documents({ desk, onDesk, chosen, onChoose, unread, onShow, pickingPoint, onPickPoint }: DocumentsProps) {
   // Moves to redraw the editor from what the server holds.
   const [reloads, setReloads] = useState(0);
   const doc = desk.documents.find((d) => d.id === chosen);
@@ -123,7 +125,7 @@ export function Documents({ desk, onDesk, chosen, onChoose, unread, onShow }: Do
           </div>
         )}
         {doc.mine && doc.status !== "withdrawn" && doc.status !== "terminated" ? (
-          <Composer key={`${doc.id}:${reloads}`} doc={doc} desk={desk} onDesk={onDesk} onReload={() => setReloads((n) => n + 1)} />
+          <Composer key={`${doc.id}:${reloads}`} doc={doc} desk={desk} onDesk={onDesk} onReload={() => setReloads((n) => n + 1)} pickingPoint={pickingPoint} onPickPoint={onPickPoint} />
         ) : (
           <Reader key={doc.id} doc={doc} desk={desk} onDesk={onDesk} />
         )}
@@ -227,8 +229,8 @@ function Several<T extends string | number>({ legend, options, value, onChange }
 
 function contentOf(doc: DocumentView): Content {
   const v = doc.versions.at(-1)!;
-  const { title, body, attribution, pseudonym, partyIds, actorIds, addressee, locationIds, attachmentIds } = v;
-  return { title, body, attribution, pseudonym, partyIds, actorIds, addressee, locationIds, attachmentIds };
+  const { title, body, attribution, pseudonym, partyIds, actorIds, addressee, locationIds, customPoints = [], attachmentIds } = v;
+  return { title, body, attribution, pseudonym, partyIds, actorIds, addressee, locationIds, customPoints, attachmentIds };
 }
 
 const tabStore = () => {
@@ -239,7 +241,7 @@ const tabStore = () => {
   }
 };
 
-function Composer({ doc, desk, onDesk, onReload }: { doc: DocumentView; desk: DelegateDesk; onDesk: (desk: DelegateDesk) => void; onReload: () => void }) {
+function Composer({ doc, desk, onDesk, onReload, pickingPoint, onPickPoint }: { doc: DocumentView; desk: DelegateDesk; onDesk: (desk: DelegateDesk) => void; onReload: () => void; pickingPoint?: boolean; onPickPoint?: (cb: ((pt: [number, number]) => void) | null) => void }) {
   const latest = doc.versions.at(-1)!;
   const [saver] = useState(
     () =>
@@ -428,6 +430,51 @@ function Composer({ doc, desk, onDesk, onReload }: { doc: DocumentView; desk: De
       )}
       <Several legend={agreement ? "Other parties" : "Joint signatories (optional)"} options={desk.delegations} value={content.partyIds} onChange={(partyIds) => change({ partyIds })} />
       <Several legend="Places on the map" options={desk.places} value={content.locationIds} onChange={(locationIds) => change({ locationIds })} />
+      <div className="panel">
+        <div className="row">
+          {onPickPoint && (content.customPoints?.length ?? 0) < 10 && (
+            <Button
+              variant={pickingPoint ? "live" : "quiet"}
+              onClick={() =>
+                onPickPoint(
+                  pickingPoint
+                    ? null
+                    : ([lng, lat]) => {
+                        const rounded: [number, number] = [Number(lng.toFixed(4)), Number(lat.toFixed(4))];
+                        change({ customPoints: [...(content.customPoints ?? []), { label: "", coordinates: rounded }] });
+                      },
+                )
+              }
+            >
+              {pickingPoint ? "Click anywhere on the map (Cancel)" : "Pick custom point on map"}
+            </Button>
+          )}
+        </div>
+        {(content.customPoints?.length ?? 0) > 0 && (
+          <ul className="records">
+            {content.customPoints!.map((pt, idx) => (
+              <li key={idx} className="row">
+                <span className="text-sm">
+                  {pt.coordinates[1].toFixed(3)}°, {pt.coordinates[0].toFixed(3)}°
+                </span>
+                <input
+                  aria-label={`Custom point ${idx + 1} label`}
+                  placeholder="Optional label (e.g. Landing zone)"
+                  value={pt.label}
+                  maxLength={80}
+                  onChange={(e) => {
+                    const next = content.customPoints!.map((p, i) => (i === idx ? { ...p, label: e.target.value } : p));
+                    change({ customPoints: next });
+                  }}
+                />
+                <Button variant="quiet" onClick={() => change({ customPoints: content.customPoints!.filter((_, i) => i !== idx) })}>
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div>
         <ul className="m-0 pl-5">
           {content.attachmentIds.map((id) => (

@@ -36,10 +36,10 @@ export function Masthead({
         <dt>Session {sessionNumber ?? ""}</dt>
         <dd>{STATUS[status]}</dd>
       </div>
-      <div data-live={(status === "open" && !attendance.quorum) || undefined}>
+      <div>
         <dt>Present</dt>
         <dd>
-          {attendance.votingPresent}/{attendance.registered}, {attendance.quorum ? "quorum" : "no quorum"}
+          {attendance.votingPresent}/{attendance.registered} present
         </dd>
       </div>
       {waiting > 0 && (

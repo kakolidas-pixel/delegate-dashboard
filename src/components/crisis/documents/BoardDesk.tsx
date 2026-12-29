@@ -95,6 +95,7 @@ function Submission({ doc, desk, run }: { doc: Doc; desk: Data; run: Run }) {
           {version.addressee && ` To: ${version.addressee}.`}
           {version.actorIds.length > 0 && ` Directory addressees: ${version.actorIds.map((id) => String(desk.records.find((r) => r.id === id)?.data.name ?? "retired entry")).join(", ")}.`}
           {version.locationIds.length > 0 && ` Places: ${version.locationIds.map((id) => desk.places.find((p) => p.id === id)?.name ?? "retired place").join(", ")}.`}
+          {(version.customPoints?.length ?? 0) > 0 && ` Custom map points: ${version.customPoints!.map((pt) => `${pt.label ? `${pt.label} ` : ""}(${pt.coordinates[1].toFixed(3)}°, ${pt.coordinates[0].toFixed(3)}°)`).join(", ")}.`}
         </p>
         <RichView value={version.body} />
         {version.files.map((f) => (

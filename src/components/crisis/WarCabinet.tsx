@@ -47,6 +47,7 @@ export function WarCabinet({ initial, delegationName }: { initial: CabinetLoad; 
   /** Where to go back to when a card opened from another section is closed. */
   const [from, setFrom] = useState<Section | null>(null);
   const [bell, setBell] = useState(false);
+  const [pointPick, setPointPick] = useState<{ onPick: (pt: [number, number]) => void } | null>(null);
   // Documents stay mounted once opened, so a half-written draft is not rebuilt.
   const [wrote, setWrote] = useState(false);
   const mapArea = useRef<HTMLDivElement>(null);
@@ -147,6 +148,10 @@ export function WarCabinet({ initial, delegationName }: { initial: CabinetLoad; 
             items={view.items}
             open={popup}
             onDismiss={returnFromCard}
+            onPointPick={pointPick ? (pt) => {
+              pointPick.onPick(pt);
+              setPointPick(null);
+            } : null}
             onRecord={(id) => {
               const item = view.items.find((i) => i.id === id);
               if (!item) return;
@@ -160,7 +165,19 @@ export function WarCabinet({ initial, delegationName }: { initial: CabinetLoad; 
           {section === "register" && <Register items={view.items} tab={tab} onTab={setTab} onShow={show} />}
           {wrote && (
             <div className="panel" hidden={section !== "documents"}>
-              <Documents desk={desk} onDesk={setDesk} chosen={chosen} onChoose={openDocument} unread={new Set(unread.flatMap((n) => (n.section === "documents" && n.target ? [n.target] : [])))} onShow={show} />
+              <Documents
+                desk={desk}
+                onDesk={setDesk}
+                chosen={chosen}
+                onChoose={openDocument}
+                unread={new Set(unread.flatMap((n) => (n.section === "documents" && n.target ? [n.target] : [])))}
+                onShow={show}
+                pickingPoint={!!pointPick}
+                onPickPoint={(cb) => {
+                  setPointPick(cb ? { onPick: cb } : null);
+                  if (cb && !window.matchMedia(WIDE).matches) go("map");
+                }}
+              />
             </div>
           )}
           {section === "foreign" && (

@@ -33,7 +33,7 @@ function Speaking({ c, children, aside }: { c: Speech; children?: ReactNode; asi
             {c.clock && <Digits clock={c.clock} size={children ? 150 : 200} />}
             <div>
               {c.clock?.status === "paused" && <p className="wl-line wl-strong">Paused</p>}
-              {c.label && <p className="wl-line">{c.label}</p>}
+              {c.label && !c.heading.toLowerCase().startsWith(c.label.toLowerCase()) && !c.label.toLowerCase().startsWith(c.heading.toLowerCase()) && <p className="wl-line">{c.label}</p>}
               {c.note && <p className="wl-line wl-note">{c.note}</p>}
             </div>
           </div>
@@ -69,8 +69,7 @@ function RollCall({ c }: { c: Of<"roll_call"> }) {
           <b>
             {c.present} of {c.registered}
           </b>{" "}
-          voting delegations present. Quorum is {c.quorumNeeded}
-          {c.quorum ? " and is met." : "."}
+          voting delegations present.
         </p>
       </div>
       <Cards items={c.members} width={1168} height={500} />
@@ -139,7 +138,7 @@ function Motion({ c }: { c: Of<"motion"> }) {
 function Unmoderated({ c }: { c: Of<"unmoderated"> }) {
   return (
     <TimeGround clock={c.total}>
-      <Heading>Unmoderated consultation</Heading>
+      <Heading>Unmoderated caucus</Heading>
       <Fit max={44} className="wl-topic">
         {c.topic}
       </Fit>
@@ -384,28 +383,62 @@ function AmendmentSpeech({ c }: { c: Of<"amendment_speech"> }) {
 }
 
 function Voting({ c }: { c: Of<"voting"> }) {
+  const questionBlock = (
+    <div className="wl-question">
+      <Heading size={40}>The question</Heading>
+      <Fit max={48} className="wl-grow">
+        {c.question}
+      </Fit>
+      <hr className="wl-brass" />
+      <p className="wl-line">
+        <b>{c.eligible}</b> eligible to vote
+      </p>
+      <p className="wl-line">
+        {c.majority}: <b>{c.needed}</b> needed
+      </p>
+      <p className="wl-line">{c.abstentions}</p>
+      {c.others.length > 0 && <p className="wl-line wl-behind">Waiting: {c.others.join(", ")}</p>}
+      {c.showColumns && c.ballots && (
+        <div className="wl-abstain-box">
+          <p className="wl-abstain-title">Abstentions ({c.ballots.abstain.length})</p>
+          {c.ballots.abstain.length > 0 && (
+            <ul className="wl-ballot-list wl-ballot-list-center">
+              {c.ballots.abstain.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  if (!c.showColumns) {
+    return <div className="wl-vote wl-vote-simple">{questionBlock}</div>;
+  }
+
   return (
     <div className="wl-vote">
       <div className="wl-against">
-        <p className="wl-side-title">Against</p>
+        <p className="wl-side-title">Against{c.ballots ? ` (${c.ballots.against.length})` : ""}</p>
+        {c.ballots && c.ballots.against.length > 0 && (
+          <ul className="wl-ballot-list">
+            {c.ballots.against.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div className="wl-question">
-        <Heading size={40}>The question</Heading>
-        <Fit max={48} className="wl-grow">
-          {c.question}
-        </Fit>
-        <hr className="wl-brass" />
-        <p className="wl-line">
-          <b>{c.eligible}</b> eligible to vote
-        </p>
-        <p className="wl-line">
-          {c.majority}: <b>{c.needed}</b> needed
-        </p>
-        <p className="wl-line">{c.abstentions}</p>
-        {c.others.length > 0 && <p className="wl-line wl-behind">Waiting: {c.others.join(", ")}</p>}
-      </div>
+      {questionBlock}
       <div className="wl-for">
-        <p className="wl-side-title">For</p>
+        <p className="wl-side-title">For{c.ballots ? ` (${c.ballots.for.length})` : ""}</p>
+        {c.ballots && c.ballots.for.length > 0 && (
+          <ul className="wl-ballot-list">
+            {c.ballots.for.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

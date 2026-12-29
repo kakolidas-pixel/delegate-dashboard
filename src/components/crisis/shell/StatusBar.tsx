@@ -61,132 +61,138 @@ export function StatusBar({ status, as, onPerspective, onSearch, busy, stale, ac
 
   return (
     <div className="dir-bar" role="group" aria-label="Crisis controls">
-      <div className="dir-fact">
-        <span>Crisis{c?.rehearsal ? " (rehearsal)" : ""}</span>
-        <b>{c ? STATUS_LABELS[c.status] : "Not activated"}</b>
+      <div className="dir-bar-row">
+        <div className="dir-fact">
+          <span>Crisis{c?.rehearsal ? " (rehearsal)" : ""}</span>
+          <b>{c ? STATUS_LABELS[c.status] : "Not activated"}</b>
+        </div>
+        {status.stage && (
+          <div className="field">
+            <label htmlFor="dir-stage">Stage (marker only)</label>
+            <select id="dir-stage" value={status.stage.stage} disabled={busy || !running} onChange={(e) => actions.stage(e.target.value as Stage)}>
+              {Object.entries(STAGES).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {c && <Clocks serverNow={status.now} sim={c.simulation} />}
+        <div className="dir-bar-actions">
+          <div className="dir-fact">
+            <span>Projector</span>
+            <b>
+              {status.projector.blank ? "Blanked" : "Showing"}, {status.projector.screens.length} {status.projector.screens.length === 1 ? "screen" : "screens"}
+            </b>
+          </div>
+          <Button variant="quiet" disabled={busy} onClick={() => actions.blank(!status.projector.blank)}>
+            {status.projector.blank ? "Restore wall" : "Blank wall"}
+          </Button>
+          {running &&
+            (running.status === "active" ? (
+              <Button variant="live" disabled={busy} onClick={() => actions.crisis({ type: "suspend", instanceId: running.id })}>
+                Suspend crisis
+              </Button>
+            ) : (
+              <Button disabled={busy} onClick={() => act({ type: "resume" })}>
+                Resume crisis
+              </Button>
+            ))}
+        </div>
       </div>
-      {status.stage && (
-        <div className="field">
-          <label htmlFor="dir-stage">Stage (marker only)</label>
-          <select id="dir-stage" value={status.stage.stage} disabled={busy || !running} onChange={(e) => actions.stage(e.target.value as Stage)}>
-            {Object.entries(STAGES).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
+      <div className="dir-bar-row dir-bar-tools">
+        <details className="dir-pop">
+          <summary className="btn quiet">
+            Submissions: {open.filter((r) => r.channel !== "delegate_access").length} open
+            {running && !running.channels.find((r) => r.channel === "delegate_access")?.open && ", access closed"}
+          </summary>
+          <div>
+            {!running && <p className="muted m-0">No crisis is running.</p>}
+            {running && (
+              <>
+                <div className="field">
+                  <label htmlFor="dir-minutes">Minutes for a deadline (blank: none)</label>
+                  <input id="dir-minutes" type="number" min="1" max="1440" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+                </div>
+                <ul className="records">
+                  {running.channels.map((r) => (
+                    <li key={r.channel} className="row">
+                      <span>
+                        <b>{r.label}</b>: {r.open ? "open" : "closed"}
+                        {r.open && r.remaining !== null && `, ${left(r.remaining)} held`}
+                        {r.open && r.deadline !== null && now !== null && (now >= r.deadline ? ", deadline passed" : `, ${left(r.deadline - now)} left`)}
+                      </span>
+                      <span className="row">
+                        <Button variant="quiet" aria-label={`${r.open ? "Reset" : "Open"} ${r.label}`} disabled={busy || running.status !== "active"} onClick={() => act({ type: "channel.open", channel: r.channel, minutes: duration })}>
+                          {r.open ? "Reset" : "Open"}
+                        </Button>
+                        {r.open && r.deadline !== null && (
+                          <Button variant="quiet" aria-label={`Extend ${r.label}`} disabled={busy || !duration} onClick={() => act({ type: "channel.extend", channel: r.channel, minutes: duration })}>
+                            Extend
+                          </Button>
+                        )}
+                        <Button variant="quiet" aria-label={`Close ${r.label}`} disabled={busy || !r.open} onClick={() => actions.crisis({ type: "channel.close", instanceId: running.id, channel: r.channel })}>
+                          Close
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </details>
+        <details className="dir-pop">
+          <summary className="btn quiet">AI: {assistanceWords(status.ai)}</summary>
+          <div>
+            <p className="m-0">
+              {status.ai.pending} waiting, {status.ai.running} running, {status.ai.failed} failed.
+            </p>
+            {status.ai.lastError && <p className="muted m-0">{status.ai.lastError}</p>}
+            <p className="muted m-0">Everything here works without it.</p>
+            <div className="row">
+              <Button variant="quiet" disabled={busy} onClick={() => actions.ai(!status.ai.suspended)}>
+                {status.ai.suspended ? "Resume assistance" : "Suspend assistance"}
+              </Button>
+              <Link href="/settings">AI settings</Link>
+            </div>
+          </div>
+        </details>
+        <details className="dir-pop">
+          <summary className="btn quiet">{wrong.length ? `Health: check ${wrong.map((r) => r.name).join(", ")}` : "Health: all well"}</summary>
+          <div>
+            <ul className="records">
+              {rows.map((r) => (
+                <li key={r.name}>
+                  <b>
+                    {r.name}: {r.ok ? "well" : "needs a look"}
+                  </b>
+                  <p className="muted m-0">{r.words}</p>
+                </li>
+              ))}
+            </ul>
+            <Button variant="quiet" disabled={busy} onClick={actions.backup}>
+              Back up the database now
+            </Button>
+          </div>
+        </details>
+        <div className="field dir-bar-view">
+          <label htmlFor="dir-as">Viewing as</label>
+          <select id="dir-as" value={as} onChange={(e) => onPerspective(e.target.value)}>
+            <option value="">The Board</option>
+            <option value="public">Public and projector</option>
+            {status.delegations.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
           </select>
         </div>
-      )}
-      <details className="dir-pop">
-        <summary className="btn quiet">
-          Submissions: {open.filter((r) => r.channel !== "delegate_access").length} open
-          {running && !running.channels.find((r) => r.channel === "delegate_access")?.open && ", access closed"}
-        </summary>
-        <div>
-          {!running && <p className="muted m-0">No crisis is running.</p>}
-          {running && (
-            <>
-              <div className="field">
-                <label htmlFor="dir-minutes">Minutes for a deadline (blank: none)</label>
-                <input id="dir-minutes" type="number" min="1" max="1440" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-              </div>
-              <ul className="records">
-                {running.channels.map((r) => (
-                  <li key={r.channel} className="row">
-                    <span>
-                      <b>{r.label}</b>: {r.open ? "open" : "closed"}
-                      {r.open && r.remaining !== null && `, ${left(r.remaining)} held`}
-                      {r.open && r.deadline !== null && now !== null && (now >= r.deadline ? ", deadline passed" : `, ${left(r.deadline - now)} left`)}
-                    </span>
-                    <span className="row">
-                      <Button variant="quiet" aria-label={`${r.open ? "Reset" : "Open"} ${r.label}`} disabled={busy || running.status !== "active"} onClick={() => act({ type: "channel.open", channel: r.channel, minutes: duration })}>
-                        {r.open ? "Reset" : "Open"}
-                      </Button>
-                      {r.open && r.deadline !== null && (
-                        <Button variant="quiet" aria-label={`Extend ${r.label}`} disabled={busy || !duration} onClick={() => act({ type: "channel.extend", channel: r.channel, minutes: duration })}>
-                          Extend
-                        </Button>
-                      )}
-                      <Button variant="quiet" aria-label={`Close ${r.label}`} disabled={busy || !r.open} onClick={() => actions.crisis({ type: "channel.close", instanceId: running.id, channel: r.channel })}>
-                        Close
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </details>
-      {c && <Clocks serverNow={status.now} sim={c.simulation} />}
-      {running &&
-        (running.status === "active" ? (
-          <Button variant="live" disabled={busy} onClick={() => actions.crisis({ type: "suspend", instanceId: running.id })}>
-            Suspend crisis
-          </Button>
-        ) : (
-          <Button disabled={busy} onClick={() => act({ type: "resume" })}>
-            Resume crisis
-          </Button>
-        ))}
-      <div className="dir-fact">
-        <span>Projector</span>
-        <b>
-          {status.projector.blank ? "Blanked" : "Showing"}, {status.projector.screens.length} {status.projector.screens.length === 1 ? "screen" : "screens"}
-        </b>
+        <Button variant="quiet" onClick={onSearch} aria-keyshortcuts="/">
+          Search <span className="key">/</span>
+        </Button>
       </div>
-      <Button variant="quiet" disabled={busy} onClick={() => actions.blank(!status.projector.blank)}>
-        {status.projector.blank ? "Restore wall" : "Blank wall"}
-      </Button>
-      <details className="dir-pop">
-        <summary className="btn quiet">AI: {assistanceWords(status.ai)}</summary>
-        <div>
-          <p className="m-0">
-            {status.ai.pending} waiting, {status.ai.running} running, {status.ai.failed} failed.
-          </p>
-          {status.ai.lastError && <p className="muted m-0">{status.ai.lastError}</p>}
-          <p className="muted m-0">Everything here works without it.</p>
-          <div className="row">
-            <Button variant="quiet" disabled={busy} onClick={() => actions.ai(!status.ai.suspended)}>
-              {status.ai.suspended ? "Resume assistance" : "Suspend assistance"}
-            </Button>
-            <Link href="/settings">AI settings</Link>
-          </div>
-        </div>
-      </details>
-      <details className="dir-pop">
-        <summary className="btn quiet">{wrong.length ? `Health: check ${wrong.map((r) => r.name).join(", ")}` : "Health: all well"}</summary>
-        <div>
-          <ul className="records">
-            {rows.map((r) => (
-              <li key={r.name}>
-                <b>
-                  {r.name}: {r.ok ? "well" : "needs a look"}
-                </b>
-                <p className="muted m-0">{r.words}</p>
-              </li>
-            ))}
-          </ul>
-          <Button variant="quiet" disabled={busy} onClick={actions.backup}>
-            Back up the database now
-          </Button>
-        </div>
-      </details>
-      <div className="field">
-        <label htmlFor="dir-as">Viewing as</label>
-        <select id="dir-as" value={as} onChange={(e) => onPerspective(e.target.value)}>
-          <option value="">The Board</option>
-          <option value="public">Public and projector</option>
-          {status.delegations.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Button variant="quiet" onClick={onSearch} aria-keyshortcuts="/">
-        Search <span className="key">/</span>
-      </Button>
     </div>
   );
 }

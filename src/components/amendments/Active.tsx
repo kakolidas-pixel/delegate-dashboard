@@ -178,16 +178,21 @@ function Decision({ r, a, send }: { r: Resolution; a: Item; send: Send }) {
         </div>
       )}
       {!a.vote ? (
-        <>
-          <div className="row">
-            <Button variant="live" disabled={!ready} onClick={() => void send({ type: "vote.open", contextAcknowledged: acknowledged, ...act(a) })}>
-              Open the vote
-            </Button>
-            <Gavel label="Adopt by consensus" again="Press again to adopt" disabled={!ready} onConfirm={() => decide({ consensus: true })} />
-          </div>
-          {!a.classification && <p className="m-0 text-sm">Classify it first.</p>}
-          {a.stale && <p className="m-0 text-sm">Its target is stale. It cannot be voted on.</p>}
-        </>
+        !a.classification ? (
+          <p className="notice m-0" role="status">
+            Classify this amendment above as <b>Technical</b> or <b>Substantive</b> before opening a vote or adopting by consensus.
+          </p>
+        ) : (
+          <>
+            <p className="muted m-0 text-sm">Open a vote for the committee to decide, or adopt by consensus if there is no objection.</p>
+            <div className="row">
+              <Button variant="live" disabled={!ready} onClick={() => void send({ type: "vote.open", contextAcknowledged: acknowledged, ...act(a) })}>
+                Open the vote
+              </Button>
+              <Gavel label="Adopt by consensus" again="Press again to adopt" disabled={!ready} onConfirm={() => decide({ consensus: true })} />
+            </div>
+          </>
+        )
       ) : (
         <>
           <p className="m-0">
@@ -268,25 +273,29 @@ export function Active({ r, a, send }: { r: Resolution; a: Item; send: Send }) {
           {r.presented === a.id && <Decision key={`${a.id}v`} r={r} a={a} send={send} />}
         </>
       )}
-      {open && (
-        <div className="row">
-          {a.status !== "admitted" && (
-            <Button disabled={a.stale} onClick={() => void send({ type: "admit", ...act(a) })}>
-              Admit
-            </Button>
-          )}
-          {a.status !== "declined" && !a.vote && (
-            <Button variant="quiet" onClick={() => void send({ type: "decline", ...act(a) })}>
-              Decline
-            </Button>
-          )}
-          {isWaiting(a) && !a.vote && (
-            <>
-              <Gavel label="Publish: not adopted" again="Press again to publish" onConfirm={() => void send({ type: "outcome", outcome: "rejected", ...act(a) })} />
-              <Gavel label="Publish: withdrawn" again="Press again to publish" onConfirm={() => void send({ type: "outcome", outcome: "withdrawn", ...act(a) })} />
-            </>
-          )}
-        </div>
+      {open && !a.vote && (
+        <fieldset className="desk-fieldset">
+          <legend>Other dispositions (without a vote)</legend>
+          <p className="muted m-0 text-sm">Use these only if the amendment is declined by the Board, withdrawn, or declared not adopted without a vote.</p>
+          <div className="row">
+            {a.status !== "admitted" && (
+              <Button disabled={a.stale} onClick={() => void send({ type: "admit", ...act(a) })}>
+                Admit
+              </Button>
+            )}
+            {a.status !== "declined" && (
+              <Button variant="quiet" onClick={() => void send({ type: "decline", ...act(a) })}>
+                Decline
+              </Button>
+            )}
+            {isWaiting(a) && (
+              <>
+                <Gavel label="Publish: not adopted" again="Press again to publish" onConfirm={() => void send({ type: "outcome", outcome: "rejected", ...act(a) })} />
+                <Gavel label="Publish: withdrawn" again="Press again to publish" onConfirm={() => void send({ type: "outcome", outcome: "withdrawn", ...act(a) })} />
+              </>
+            )}
+          </div>
+        </fieldset>
       )}
     </section>
   );

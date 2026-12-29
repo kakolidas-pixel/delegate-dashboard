@@ -61,7 +61,7 @@ describe("automatic scene mode", () => {
     run({ type: "queue.recognize", queue: "opening" });
     const speech = content();
     expect(speech).toMatchObject({ kind: "opening_speeches", speaker: { name: "Aldmere" } });
-    if (speech.kind === "opening_speeches") expect(speech.next.map((w) => w.code)).toEqual(["ARV", "BAS", "BEL", "BRI", "CAL"]);
+    if (speech.kind === "opening_speeches") expect(speech.next.map((w) => w.code)).toEqual(["ARV", "BAS", "BEL", "BRI"]);
 
     // A motion entered during a speech does not take the clock off the wall.
     run({ type: "timer.start", target: "floor" });
@@ -266,7 +266,7 @@ describe("the queue of motions on the wall", () => {
     run({ type: "stage.move", to: "floor" });
     run({ type: "motion.propose", motion: "moderated", proposerId: byCode("ALD"), topic: "Debris", totalSeconds: 600, speakerSeconds: 60 });
     run({ type: "motion.propose", motion: "unmoderated", proposerId: byCode("BAS"), topic: "Drafting", totalSeconds: 900 });
-    expect(content()).toMatchObject({ kind: "motion", title: "Unmoderated consultation of the whole", waiting: [{ title: "Moderated caucus", times: "10:00, 60s each" }] });
+    expect(content()).toMatchObject({ kind: "motion", title: "Unmoderated caucus", waiting: [{ title: "Moderated caucus", times: "10:00, 60s each" }] });
     run({ type: "motion.openVote", motionId: snap().proceedings.motions.find((m) => m.type === "unmoderated")!.id });
     expect(content()).toMatchObject({ kind: "voting", others: ["Moderated caucus"] });
   });

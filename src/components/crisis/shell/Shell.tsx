@@ -244,27 +244,32 @@ export function Shell({ initial, children }: { initial: DirectorateStatus; child
         <div className="dir-body" data-layout={layout} style={layout === "split" ? { gridTemplateColumns: `minmax(0, ${prefs.mapShare}fr) minmax(0, ${100 - prefs.mapShare}fr)` } : undefined}>
           {mapKept && (
             <section className="dir-map" aria-label="Central map" hidden={!mapVisible}>
-              <div className="row">
-                <p className="m-0">
-                  {as ? `Previewing what ${audience} is sent. Workspaces are unaffected.` : lent ? `Showing ${lent.label}.` : "The world as it stands."}
-                  {!status.instance && " No crisis has been activated."}
-                </p>
-                <div className="field">
-                  <label htmlFor="dir-nation" className="sr-only">
-                    Inspect a nation
-                  </label>
-                  <select id="dir-nation" value={top?.type === "nation" ? top.id : ""} onChange={(e) => (e.target.value ? inspect({ type: "nation", id: e.target.value }) : setTrail([]))}>
-                    <option value="">Inspect a nation</option>
-                    {status.delegations.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
               <div className="dir-stage">
-                <MapView surface="board" items={items} onPick={onPick} focus={focus} />
+                <MapView
+                  surface="board"
+                  items={items}
+                  onPick={onPick}
+                  focus={focus}
+                  sideExtra={
+                    <div className="panel">
+                      <p className="m-0 text-sm">
+                        {as ? `Previewing what ${audience} is sent. Workspaces are unaffected.` : lent ? `Showing ${lent.label}.` : "The world as it stands."}
+                        {!status.instance && " No crisis has been activated."}
+                      </p>
+                      <div className="field">
+                        <label htmlFor="dir-nation">Inspect a nation</label>
+                        <select id="dir-nation" value={top?.type === "nation" ? top.id : ""} onChange={(e) => (e.target.value ? inspect({ type: "nation", id: e.target.value }) : setTrail([]))}>
+                          <option value="">Choose a nation</option>
+                          {status.delegations.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  }
+                />
                 {top && <Panel target={top} as={as} audience={audience} onOpen={inspect} onLocate={locate} onBack={trail.length > 1 ? () => setTrail((t) => t.slice(0, -1)) : null} onClose={() => setTrail([])} />}
               </div>
             </section>

@@ -2,7 +2,7 @@
  * The one set of voting rules, shared by procedural motions, amendments and
  * final resolutions. Pure: the server supplies who is in the room and the time.
  */
-import { carries, hasQuorum, simpleMajority, specialMajority } from "../majority";
+import { carries, simpleMajority, specialMajority } from "../majority";
 import { isPresent, type Attendance } from "../procedure/types";
 
 export const CATEGORIES = { procedural: "Procedural motion", amendment: "Amendment", resolution: "Draft resolution" } as const;
@@ -52,8 +52,7 @@ type Voter = { id: number; voting: boolean; attendance: Attendance };
 export function captureElectorate(members: Voter[], category: Category, sessionId: number, now: number): Electorate {
   const voting = members.filter((m) => m.voting);
   const eligible = voting.filter((m) => isPresent(m.attendance)).map((m) => ({ id: m.id, presentAndVoting: m.attendance === "present_voting" }));
-  if (!hasQuorum(eligible.length, voting.length))
-    refuse(`No quorum. ${eligible.length} voting delegations are present and ${simpleMajority(voting.length)} are needed.`);
+  if (eligible.length === 0) refuse("No voting delegations are present.");
   const majority = majorityOf(category);
   return {
     sessionId,

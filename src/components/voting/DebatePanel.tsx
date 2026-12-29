@@ -31,7 +31,7 @@ const GUIDE: Record<DebateStep, string> = {
 };
 
 function FinalVote({ r, send }: { r: Resolution; send: SendVote }) {
-  const [how, setHow] = useState<[Method, Visibility]>(["physical_aggregate", "board"]);
+  const [how, setHow] = useState<[Method, Visibility]>(["digital", "public"]);
   if (r.blocked) return <p className="notice live">{r.blocked}</p>;
   if (r.waiting || r.window?.open)
     return <p className="notice">{r.window?.open ? "The submission window is still open." : `${r.waiting} amendment${r.waiting === 1 ? " is" : "s are"} still to be disposed of in the Amendment Ledger.`}</p>;
@@ -62,7 +62,21 @@ function Withdraw({ r, send }: { r: Resolution; send: SendVote }) {
   );
 }
 
-export function DebatePanel() {
+export function ActiveVoteControls() {
+  const { board, problem, send } = useVotes();
+  return (
+    <>
+      {problem && (
+        <p className="notice live" role="alert">
+          {problem}
+        </p>
+      )}
+      {board?.active && <VoteControls key={board.active.id} vote={board.active} send={send} />}
+    </>
+  );
+}
+
+export function DebatePanel({ compact = false }: { compact?: boolean }) {
   const { snapshot, send: proceed } = useProceedings();
   const { board, problem, send } = useVotes();
   const [chosen, setChosen] = useState<number | null>(null);
@@ -75,78 +89,76 @@ export function DebatePanel() {
   const next = step && steps[steps.indexOf(step) + 1];
   const go = (to: DebateStep) => void proceed({ type: "debate.step", step: to });
 
+  if (!inDebate || !board) return null;
+
   return (
-    <>
-      {problem && (
+    <section aria-label="Formal debate" className={compact ? "margin-debate panel" : "card panel"}>
+      {problem && !compact && (
         <p className="notice live" role="alert">
           {problem}
         </p>
       )}
-      {board?.active && <VoteControls key={board.active.id} vote={board.active} send={send} />}
-      {inDebate && board && (
-        <section aria-label="Formal debate" className="card panel">
-          <h2 className="editorial-heading">{r ? `${r.reference} ${r.title}` : "Formal debate"}</h2>
-          {r && step && (
-            <>
-              <p className="muted m-0 text-sm">
-                Working text, version {r.version}. Main submitter: {r.main.join(", ") || "none"}. Co-submitters: {r.co.join(", ") || "none"}.
-                {r.disposition && ` ${DISPOSED[r.disposition]}.`}
-              </p>
-              <ol className="debate-steps">
-                {steps.map((s) => (
-                  <li key={s}>
-                    <button type="button" aria-current={s === step ? "step" : undefined} onClick={() => go(s)}>
-                      {DEBATE_STEPS[s]}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p className="m-0">{GUIDE[step]}</p>
-              {["window", "review", "deliberation"].includes(step) && (
-                <Link href="/amendments" className="btn quiet justify-self-start">
-                  Open the Amendment Ledger
-                </Link>
-              )}
-              {step === "presentation" && (
-                <Link href={`/documents/${r.id}`} className="btn quiet justify-self-start">
-                  Turn pages and highlight from the document
-                </Link>
-              )}
-              {step === "integrity" && <p className={r.blocked ? "notice live" : "notice"}>{r.blocked ?? `${r.integrity} It may go to the final vote.`}</p>}
-              {step === "voting" && !board.active && !r.disposition && <FinalVote r={r} send={send} />}
-              <div className="row">
-                {next && !r.disposition && next !== "disposition" && (
-                  <Button onClick={() => go(next)}>Next: {DEBATE_STEPS[next]}</Button>
-                )}
-                <Button variant="quiet" onClick={() => void proceed({ type: "debate.close" })}>
-                  Take it off the floor
-                </Button>
-              </div>
-              {!r.disposition && !board.active && <Withdraw r={r} send={send} />}
-            </>
+      {!compact && board?.active && <VoteControls key={board.active.id} vote={board.active} send={send} />}
+      <h2 className="editorial-heading">{r ? `${r.reference} ${r.title}` : "Formal debate"}</h2>
+      {r && step && (
+        <>
+          <p className="muted m-0 text-sm">
+            Working text, version {r.version}. Main submitter: {r.main.join(", ") || "none"}. Co-submitters: {r.co.join(", ") || "none"}.
+            {r.disposition && ` ${DISPOSED[r.disposition]}.`}
+          </p>
+          <ol className={compact ? "debate-steps debate-steps-compact" : "debate-steps"}>
+            {steps.map((s) => (
+              <li key={s}>
+                <button type="button" aria-current={s === step ? "step" : undefined} onClick={() => go(s)}>
+                  {DEBATE_STEPS[s]}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="m-0 text-sm">{GUIDE[step]}</p>
+          {["window", "review", "deliberation"].includes(step) && (
+            <Link href="/amendments" className="btn quiet justify-self-start">
+              Open the Amendment Ledger
+            </Link>
           )}
-          {others.length ? (
-            <div className="row">
-              <div className="field grow">
-                <label htmlFor="debate-resolution">{r ? "Move to another resolution" : "Resolution"}</label>
-                <select id="debate-resolution" value={chosen ?? ""} onChange={(e) => setChosen(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">Choose a verified resolution</option>
-                  {others.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.reference} {x.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Button variant={r ? "quiet" : "live"} disabled={!others.some((x) => x.id === chosen)} onClick={() => void proceed({ type: "debate.open", documentId: chosen! }).then((ok) => ok && setChosen(null))}>
-                Put it on the floor
-              </Button>
-            </div>
-          ) : (
-            !r && <p className="muted m-0">No verified resolution of this agenda is waiting. Approve a draft in the Document Registry.</p>
+          {step === "presentation" && (
+            <Link href={`/documents/${r.id}`} className="btn quiet justify-self-start">
+              Turn pages and highlight from the document
+            </Link>
           )}
-        </section>
+          {step === "integrity" && <p className={r.blocked ? "notice live" : "notice"}>{r.blocked ?? `${r.integrity} It may go to the final vote.`}</p>}
+          {step === "voting" && !board.active && !r.disposition && <FinalVote r={r} send={send} />}
+          <div className="row">
+            {next && !r.disposition && next !== "disposition" && (
+              <Button onClick={() => go(next)}>Next: {DEBATE_STEPS[next]}</Button>
+            )}
+            <Button variant="quiet" onClick={() => void proceed({ type: "debate.close" })}>
+              Take it off the floor
+            </Button>
+          </div>
+          {!r.disposition && !board.active && <Withdraw r={r} send={send} />}
+        </>
       )}
-    </>
+      {others.length ? (
+        <div className="row">
+          <div className="field grow">
+            <label htmlFor="debate-resolution">{r ? "Move to another resolution" : "Resolution"}</label>
+            <select id="debate-resolution" value={chosen ?? ""} onChange={(e) => setChosen(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Choose a verified resolution</option>
+              {others.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.reference} {x.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button variant={r ? "quiet" : "live"} disabled={!others.some((x) => x.id === chosen)} onClick={() => void proceed({ type: "debate.open", documentId: chosen! }).then((ok) => ok && setChosen(null))}>
+            Put it on the floor
+          </Button>
+        </div>
+      ) : (
+        !r && <p className="muted m-0 text-sm">No verified resolution of this agenda is waiting. Approve a draft in the Document Registry.</p>
+      )}
+    </section>
   );
 }

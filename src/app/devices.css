@@ -16,15 +16,26 @@
   .delegate dialog { max-height: 85dvh; overflow-y: auto; }
 
   /* The portal fills the screen, so the tabs rest on its bottom edge even when there is little to show. */
-  .gate:has(.portal) { width: min(760px, 100%); padding-bottom: 0; }
+  .gate:has(.portal) { width: min(920px, 100%); padding-bottom: 0; }
   .portal { display: flex; flex-direction: column; min-height: calc(100dvh - var(--space-4)); }
   .portal .tabbar { margin-top: auto; padding-bottom: env(safe-area-inset-bottom); }
   .portal .cards { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-content: start; }
   .portal .cards > :not(.sheet) { grid-column: 1 / -1; }
+  .portal-home-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
   .ballot-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
   .ballot-choices .btn { min-height: 56px; padding-inline: 4px; }
-  @media (min-width: 1100px) {
-    .gate:has(.portal:not([data-reading])) { width: min(1040px, 100%); }
+  @media (min-width: 768px) {
+    .portal-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .portal-home-grid .task { display: flex; flex-direction: column; }
+    .portal-home-grid .task .btn { margin-top: auto; align-self: flex-start; }
+  }
+  @media (min-width: 900px) {
+    .gate:has(.portal) { width: min(1240px, 100%); padding-inline: var(--space-5); }
+    .portal { min-height: auto; padding-bottom: var(--space-6); }
+    .portal .tabbar { order: -1; margin-top: 0; margin-bottom: var(--space-2); border-top: 0; border-bottom: 2px solid var(--seam-strong); }
+  }
+  @media (min-width: 1280px) {
+    .gate:has(.portal:not([data-reading])) { width: min(1400px, 100%); }
   }
   @media (max-width: 599px) {
     .gate:has(.portal) { padding-inline: var(--space-3); }

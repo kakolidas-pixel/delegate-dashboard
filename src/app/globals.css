@@ -39,9 +39,13 @@
   .masthead-facts dd { margin: 0; font-weight: 650; }
   .demo-mark { margin: 0; padding: 4px 10px; border: 2px dashed var(--seam-strong); font-size: 14px; font-weight: 650; }
 
-  .zones { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .zones { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
   .workspace { grid-area: 1 / 1; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-5); }
   .monitor { grid-area: 1 / 2; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4); border-left: 1px solid var(--seam); background: var(--table-low); }
+  .margin-debate { border-top: 2px solid var(--seam-strong); padding-top: var(--space-4); margin-top: var(--space-2); }
+  .debate-steps-compact { display: grid; grid-template-columns: 1fr; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  .debate-steps-compact button { width: 100%; text-align: left; padding: 6px 10px; font-size: 13px; border: 1px solid var(--seam); background: var(--paper-white); color: var(--ink); cursor: pointer; }
+  .debate-steps-compact button[aria-current="step"] { background: var(--ink); color: var(--paper-white); border-color: var(--ink); font-weight: 700; }
   .monitor > p { margin: 0; }
   .monitor .holding { outline: 1px solid var(--seam); }
 
@@ -100,7 +104,7 @@
   .holding-agendas li { display: grid; grid-template-columns: 13cqw 1fr; gap: 2cqw; border-top: 1px solid var(--seam-strong); padding-top: 1.2cqw; }
   .holding-cards { display: grid; grid-template-columns: repeat(14, 1fr); gap: 0.8cqw; padding-bottom: 3cqw; }
   .holding-cards i { height: 1cqw; background: var(--paper-white); clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
-  .fullscreen-control { position: fixed; right: 12px; bottom: 12px; }
+  .fullscreen-control { position: fixed; left: 12px; bottom: 12px; z-index: 20; }
   .fullscreen-control[data-idle]:not(:focus-visible) { opacity: 0; }
 
   /* Proceedings: stacked regions that meet at seams. */

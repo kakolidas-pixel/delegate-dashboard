@@ -197,32 +197,34 @@ export function Portal({ initial, crisis }: { initial: PortalState; crisis: bool
       ) : (
         <>
           <h1 className="editorial-heading">What do you want to do?</h1>
-          <section aria-label="Draft resolutions" className="task">
-            <h2 className="editorial-heading">Send a draft resolution</h2>
-            <p>{state.upload.open ? "A new resolution, as a PDF. Open now." : state.upload.reason}</p>
-            {latest && (
-              <p className="text-sm">
-                Your latest, {latest.reference}: <b>{latest.status}</b>
-              </p>
-            )}
-            <a className={`btn ${state.upload.open ? "live" : "quiet"}`} href="#submit">
-              {state.upload.open ? "Submit a draft" : "See your drafts"}
-            </a>
-          </section>
-          <section aria-label="Amendments" className="task">
-            <h2 className="editorial-heading">Amend a resolution</h2>
-            <p>
-              {amendable.length
-                ? `Change one clause of a resolution before the committee. Open for ${amendable.map((r) => r.reference).join(", ")}.`
-                : "No resolution is open for amendments now."}
-            </p>
-            {sent > 0 && <p className="text-sm">You have sent {sent}.</p>}
-            {(amendable.length > 0 || sent > 0) && (
-              <a className={`btn ${amendable.length ? "live" : "quiet"}`} href="#amend">
-                {amendable.length ? "Propose an amendment" : "See your amendments"}
+          <div className="portal-home-grid">
+            <section aria-label="Draft resolutions" className="task">
+              <h2 className="editorial-heading">Send a draft resolution</h2>
+              <p>{state.upload.open ? "A new resolution, as a PDF. Open now." : state.upload.reason}</p>
+              {latest && (
+                <p className="text-sm">
+                  Your latest, {latest.reference}: <b>{latest.status}</b>
+                </p>
+              )}
+              <a className={`btn ${state.upload.open ? "live" : "quiet"}`} href="#submit">
+                {state.upload.open ? "Submit a draft" : "See your drafts"}
               </a>
-            )}
-          </section>
+            </section>
+            <section aria-label="Amendments" className="task">
+              <h2 className="editorial-heading">Amend a resolution</h2>
+              <p>
+                {amendable.length
+                  ? `Change one clause of a resolution before the committee. Open for ${amendable.map((r) => r.reference).join(", ")}.`
+                  : "No resolution is open for amendments now."}
+              </p>
+              {sent > 0 && <p className="text-sm">You have sent {sent}.</p>}
+              {(amendable.length > 0 || sent > 0) && (
+                <a className={`btn ${amendable.length ? "live" : "quiet"}`} href="#amend">
+                  {amendable.length ? "Propose an amendment" : "See your amendments"}
+                </a>
+              )}
+            </section>
+          </div>
           <section aria-label="Voting and chits" className="grid gap-1">
             <p className="m-0">
               <b>Voting.</b> {state.ballot ? "Your ballot is at the top of this page." : "No ballot is open to you here. Otherwise vote in the room."}

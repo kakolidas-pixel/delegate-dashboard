@@ -2,9 +2,11 @@
 
 /** The live programme monitor, with the controls that must be to hand on every Board screen. */
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { sceneInfo } from "@/lib/display/scenes";
 import { SceneView, useOffset } from "../display/SceneView";
 import { Button } from "../ui";
+import { DebatePanel } from "../voting/DebatePanel";
 import { useDisplay } from "./DisplayProvider";
 
 export function ModeLine() {
@@ -54,6 +56,7 @@ export function BlankControl() {
 
 export function Monitor() {
   const { status, problem, run } = useDisplay();
+  const path = usePathname();
   return (
     <aside className="monitor" aria-label="Public display">
       <h2 className="editorial-heading">On the wall</h2>
@@ -69,6 +72,7 @@ export function Monitor() {
       <Link href="/production" className="btn quiet">
         Open Production
       </Link>
+      {path === "/chamber" && <DebatePanel compact />}
     </aside>
   );
 }

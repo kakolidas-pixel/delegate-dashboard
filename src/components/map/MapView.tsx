@@ -7,7 +7,7 @@
  */
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MapLibreMap, MapGeoJSONFeature, MapMouseEvent, Marker } from "maplibre-gl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatIndicator, indicatorsOf, isNationKind } from "@/lib/crisis/indicators";
 import { allocationsOf, READINESS, referenceCode, type Readiness } from "@/lib/crisis/registry";
 import type { Item } from "@/lib/crisis/views";
@@ -84,9 +84,13 @@ export type MapProps = {
   onDismiss?: () => void;
   /** Offers the full record from a record's card. */
   onRecord?: (id: string) => void;
+  /** When set, clicking the map picks a custom [lng, lat] point instead of inspecting. */
+  onPointPick?: ((lngLat: [number, number]) => void) | null;
+  /** Optional extra controls rendered in the map's side panel. */
+  sideExtra?: ReactNode;
 };
 
-export function MapView({ surface, items, editor, onPick, focus, open, onDismiss, onRecord }: MapProps) {
+export function MapView({ surface, items, editor, onPick, focus, open, onDismiss, onRecord, onPointPick, sideExtra }: MapProps) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -118,9 +122,9 @@ export function MapView({ surface, items, editor, onPick, focus, open, onDismiss
   const signature = JSON.stringify(items);
   const overlays = useMemo(() => overlayFeatures(JSON.parse(signature) as Item[]), [signature]);
   const effects = useMemo(() => effectsOf(JSON.parse(signature) as Item[]), [signature]);
-  const latest = useRef({ overlays, prefs, editor, onPick, items });
+  const latest = useRef({ overlays, prefs, editor, onPick, items, onPointPick });
   useEffect(() => {
-    latest.current = { overlays, prefs, editor, onPick, items };
+    latest.current = { overlays, prefs, editor, onPick, items, onPointPick };
   });
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -192,6 +196,10 @@ export function MapView({ surface, items, editor, onPick, focus, open, onDismiss
         change({ camera: { center: [c.lng, c.lat], zoom: created!.getZoom(), bearing: created!.getBearing(), pitch: created!.getPitch() } });
       });
       created.on("click", (event: MapMouseEvent) => {
+        if (latest.current.onPointPick) {
+          const point = wrap([event.lngLat.lng, event.lngLat.lat]);
+          return latest.current.onPointPick(point);
+        }
         const drawing = latest.current.editor?.drawing;
         if (drawing) {
           const point = wrap([event.lngLat.lng, event.lngLat.lat]);
@@ -361,157 +369,162 @@ export function MapView({ surface, items, editor, onPick, focus, open, onDismiss
           {problem}
         </p>
       )}
-      {inSpace && (
-        <div className="row">
-          <Button variant="quiet" aria-pressed={orbiting} onClick={() => setOrbit(!orbiting)}>
-            {orbiting ? "Back to the map" : "Orbital view"}
-          </Button>
-        </div>
-      )}
-      {orbiting && <OrbitalView items={items} still={still} />}
-      {manifest && !orbiting && (
-        <div className="world-bar">
-          <div className="field world-search">
-            <label htmlFor={`${inputs}-search`}>Find a place</label>
-            <input
-              id={`${inputs}-search`}
-              type="search"
-              autoComplete="off"
-              value={query}
-              placeholder="Country, city, sea"
-              onFocus={() => void loadGazetteer()}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && results[0]) go(results[0]);
-                if (e.key === "Escape") setQuery("");
-              }}
-            />
-            {results.length > 0 && (
-              <ul className="world-results" aria-label="Places found">
-                {results.map((r, i) => (
-                  <li key={`${r.k}-${r.n}-${i}`}>
-                    <button type="button" onClick={() => go(r)}>
-                      <b>{r.n}</b> <span>{r.k === "object" ? r.c : [r.k, r.c].filter(Boolean).join(", ")}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+      <div className="world-layout">
+        <aside className="world-side" aria-label="Map controls">
+          {sideExtra}
+          {inSpace && (
+            <Button variant="quiet" aria-pressed={orbiting} onClick={() => setOrbit(!orbiting)}>
+              {orbiting ? "Back to the map" : "Orbital view"}
+            </Button>
+          )}
+          {manifest && !orbiting && (
+            <div className="world-bar">
+              <div className="field world-search">
+                <label htmlFor={`${inputs}-search`}>Find a place</label>
+                <input
+                  id={`${inputs}-search`}
+                  type="search"
+                  autoComplete="off"
+                  value={query}
+                  placeholder="Country, city, sea"
+                  onFocus={() => void loadGazetteer()}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && results[0]) go(results[0]);
+                    if (e.key === "Escape") setQuery("");
+                  }}
+                />
+                {results.length > 0 && (
+                  <ul className="world-results" aria-label="Places found">
+                    {results.map((r, i) => (
+                      <li key={`${r.k}-${r.n}-${i}`}>
+                        <button type="button" onClick={() => go(r)}>
+                          <b>{r.n}</b> <span>{r.k === "object" ? r.c : [r.k, r.c].filter(Boolean).join(", ")}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="field">
+                <label htmlFor={`${inputs}-theme`}>Appearance</label>
+                <select id={`${inputs}-theme`} value={prefs.theme} onChange={(e) => change({ theme: e.target.value as Prefs["theme"] })}>
+                  {THEME_IDS.filter((t) => t !== "satellite" || manifest.satellite).map((t) => (
+                    <option key={t} value={t}>
+                      {THEMES[t].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <details className="world-layers">
+                <summary className="btn quiet">Layers and view</summary>
+                <div>
+                  <fieldset>
+                    <legend>Geography</legend>
+                    {Object.entries(BASE_GROUPS).map(([id, label]) => (
+                      <label key={id} className="check">
+                        <input type="checkbox" checked={!prefs.hidden.includes(id)} onChange={() => toggle(id)} /> {label}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <fieldset>
+                    <legend>Scenario (fictional)</legend>
+                    {OVERLAY_IDS.map((id: OverlayId) => (
+                      <label key={id} className="check">
+                        <input type="checkbox" checked={!prefs.hidden.includes(id)} onChange={() => toggle(id)} />
+                        <i style={{ background: OVERLAYS[id].color }} aria-hidden="true">
+                          {OVERLAYS[id].mark}
+                        </i>
+                        {OVERLAYS[id].label}
+                        {present.includes(id) ? "" : " (nothing)"}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <fieldset>
+                    <legend>View</legend>
+                    <label className="check">
+                      <input type="checkbox" checked={prefs.globe} onChange={(e) => change({ globe: e.target.checked })} /> Globe
+                    </label>
+                    <div className="field">
+                      <label htmlFor={`${inputs}-quality`}>Drawing quality</label>
+                      <select id={`${inputs}-quality`} value={prefs.quality} onChange={(e) => change({ quality: e.target.value as Prefs["quality"] })}>
+                        <option value="auto">Automatic</option>
+                        <option value="low">Low: flat, still effects</option>
+                        <option value="standard">Standard</option>
+                        <option value="cinematic">Cinematic</option>
+                      </select>
+                    </div>
+                    <label className="check">
+                      <input type="checkbox" checked={prefs.motion === "reduced"} onChange={(e) => change({ motion: e.target.checked ? "reduced" : "system" })} /> Reduce motion
+                    </label>
+                    {reduced && <p className="muted m-0">This device asks for reduced motion, so effects are still.</p>}
+                    <p className="muted m-0">Boundaries follow control on the ground as Natural Earth records it; dashed lines are disputed. They take no position.</p>
+                  </fieldset>
+                </div>
+              </details>
+              <Button variant="quiet" onClick={() => move(HOME)}>
+                World view
+              </Button>
+              <Button variant="quiet" disabled={!overlays.length} onClick={fit}>
+                Show scenario
+              </Button>
+              {every.length > 0 && (
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setSelection({ ids: [], position: HOME.center });
+                    setBrowsing(true);
+                    setChosen("");
+                  }}
+                >
+                  Documents ({every.length})
+                </Button>
+              )}
+              {effects.length > 0 && animate && (
+                <Button variant="quiet" onClick={() => setReplay((n) => n + 1)}>
+                  Replay effects
+                </Button>
+              )}
+            </div>
+          )}
+        </aside>
+        <div className="world-main">
+          {orbiting && <OrbitalView items={items} still={still} />}
+          {/* Without a map the cards are still read; only the drawing is missing. */}
+          <div className="world-stage" data-flat={status === "missing" || status === "unsupported" ? "" : undefined} hidden={orbiting || ((status === "missing" || status === "unsupported") && !selection)} data-drawing={drawing || onPointPick ? "" : undefined} data-profile={level} data-animating={animate}>
+            <div ref={holder} className="world-canvas" />
+            {ready && <EffectsLayer map={ready.map} effects={shownEffects} quality={level} animate={animate} globe={prefs.globe && level !== "low"} sketch={sketch} replay={replay} />}
+            {status === "loading" && <p className="world-loading">Loading the map…</p>}
+            {inspection && (
+              <Inspector
+                inspection={inspection}
+                autoFocus={asRecord}
+                onClose={dismiss}
+                onEdit={editor && lead ? () => editor.onEdit(lead.id) : undefined}
+                onLocate={asRecord && inspection.position && ready ? () => locate(inspection.position!) : undefined}
+                onRecord={onRecord && lead ? () => onRecord(lead.id) : undefined}
+              />
+            )}
+            {selection && documents.length > 0 && (
+              <DocumentViewer
+                heading={browsing ? "All documents" : (picked.find((i) => !isDocument(i))?.title ?? "Documents here")}
+                documents={documents}
+                items={items}
+                chosen={chosen}
+                onChoose={setChosen}
+                onRelated={follow}
+                onClose={dismiss}
+                onEdit={editor?.onEdit}
+              />
             )}
           </div>
-          <div className="field">
-            <label htmlFor={`${inputs}-theme`}>Appearance</label>
-            <select id={`${inputs}-theme`} value={prefs.theme} onChange={(e) => change({ theme: e.target.value as Prefs["theme"] })}>
-              {THEME_IDS.filter((t) => t !== "satellite" || manifest.satellite).map((t) => (
-                <option key={t} value={t}>
-                  {THEMES[t].label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <details className="world-layers">
-            <summary className="btn quiet">Layers and view</summary>
-            <div>
-              <fieldset>
-                <legend>Geography</legend>
-                {Object.entries(BASE_GROUPS).map(([id, label]) => (
-                  <label key={id} className="check">
-                    <input type="checkbox" checked={!prefs.hidden.includes(id)} onChange={() => toggle(id)} /> {label}
-                  </label>
-                ))}
-              </fieldset>
-              <fieldset>
-                <legend>Scenario (fictional)</legend>
-                {OVERLAY_IDS.map((id: OverlayId) => (
-                  <label key={id} className="check">
-                    <input type="checkbox" checked={!prefs.hidden.includes(id)} onChange={() => toggle(id)} />
-                    <i style={{ background: OVERLAYS[id].color }} aria-hidden="true">
-                      {OVERLAYS[id].mark}
-                    </i>
-                    {OVERLAYS[id].label}
-                    {present.includes(id) ? "" : " (nothing)"}
-                  </label>
-                ))}
-              </fieldset>
-              <fieldset>
-                <legend>View</legend>
-                <label className="check">
-                  <input type="checkbox" checked={prefs.globe} onChange={(e) => change({ globe: e.target.checked })} /> Globe
-                </label>
-                <div className="field">
-                  <label htmlFor={`${inputs}-quality`}>Drawing quality</label>
-                  <select id={`${inputs}-quality`} value={prefs.quality} onChange={(e) => change({ quality: e.target.value as Prefs["quality"] })}>
-                    <option value="auto">Automatic</option>
-                    <option value="low">Low: flat, still effects</option>
-                    <option value="standard">Standard</option>
-                    <option value="cinematic">Cinematic</option>
-                  </select>
-                </div>
-                <label className="check">
-                  <input type="checkbox" checked={prefs.motion === "reduced"} onChange={(e) => change({ motion: e.target.checked ? "reduced" : "system" })} /> Reduce motion
-                </label>
-                {reduced && <p className="muted m-0">This device asks for reduced motion, so effects are still.</p>}
-                <p className="muted m-0">Boundaries follow control on the ground as Natural Earth records it; dashed lines are disputed. They take no position.</p>
-              </fieldset>
-            </div>
-          </details>
-          <Button variant="quiet" onClick={() => move(HOME)}>
-            World view
-          </Button>
-          <Button variant="quiet" disabled={!overlays.length} onClick={fit}>
-            Show scenario
-          </Button>
-          {every.length > 0 && (
-            <Button
-              variant="quiet"
-              onClick={() => {
-                setSelection({ ids: [], position: HOME.center });
-                setBrowsing(true);
-                setChosen("");
-              }}
-            >
-              Documents ({every.length})
-            </Button>
-          )}
-          {effects.length > 0 && animate && (
-            <Button variant="quiet" onClick={() => setReplay((n) => n + 1)}>
-              Replay effects
-            </Button>
+          {tileTrouble && status === "ready" && (
+            <p className="muted m-0" role="status">
+              Part of the map could not be loaded. Move the map to try again.
+            </p>
           )}
         </div>
-      )}
-      {/* Without a map the cards are still read; only the drawing is missing. */}
-      <div className="world-stage" data-flat={status === "missing" || status === "unsupported" ? "" : undefined} hidden={orbiting || ((status === "missing" || status === "unsupported") && !selection)} data-drawing={drawing ? "" : undefined} data-profile={level} data-animating={animate}>
-        <div ref={holder} className="world-canvas" />
-        {ready && <EffectsLayer map={ready.map} effects={shownEffects} quality={level} animate={animate} globe={prefs.globe && level !== "low"} sketch={sketch} replay={replay} />}
-        {status === "loading" && <p className="world-loading">Loading the map…</p>}
-        {inspection && (
-          <Inspector
-            inspection={inspection}
-            autoFocus={asRecord}
-            onClose={dismiss}
-            onEdit={editor && lead ? () => editor.onEdit(lead.id) : undefined}
-            onLocate={asRecord && inspection.position && ready ? () => locate(inspection.position!) : undefined}
-            onRecord={onRecord && lead ? () => onRecord(lead.id) : undefined}
-          />
-        )}
-        {selection && documents.length > 0 && (
-          <DocumentViewer
-            heading={browsing ? "All documents" : (picked.find((i) => !isDocument(i))?.title ?? "Documents here")}
-            documents={documents}
-            items={items}
-            chosen={chosen}
-            onChoose={setChosen}
-            onRelated={follow}
-            onClose={dismiss}
-            onEdit={editor?.onEdit}
-          />
-        )}
       </div>
-      {tileTrouble && status === "ready" && (
-        <p className="muted m-0" role="status">
-          Part of the map could not be loaded. Move the map to try again.
-        </p>
-      )}
     </section>
   );
 }

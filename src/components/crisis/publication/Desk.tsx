@@ -27,12 +27,12 @@ export function PublicationDesk({ initial, opened = null }: { initial: Desk | nu
       {error && <Notice>{error}</Notice>}
       {lost && <Notice>Not connected. What is shown may be out of date.</Notice>}
       {desk && (
-        <div className="adjudication">
-          <div className="panel">
-            <section className="panel" aria-label="Packages">
+        <div className="pub-desk">
+          <div className="pub-sidebar">
+            <section className="pub-section" aria-label="Packages">
               <h2 className="editorial-heading">In preparation</h2>
               {!open.length && <p className="muted m-0">Nothing in preparation.</p>}
-              <ul className="records">
+              <ul className="records pub-list">
                 {open.map((p) => (
                   <li key={p.id}>
                     <button type="button" className="adjudication-file" aria-current={p.id === chosen ? "true" : undefined} onClick={() => setChosen(p.id)}>
@@ -47,7 +47,7 @@ export function PublicationDesk({ initial, opened = null }: { initial: Desk | nu
               </ul>
               {desk.status !== "concluded" && (
                 <form
-                  className="row"
+                  className="pub-new-form"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const done = await run({ type: "package.create", title });
@@ -57,15 +57,15 @@ export function PublicationDesk({ initial, opened = null }: { initial: Desk | nu
                     }
                   }}
                 >
-                  <div className="field grow">
+                  <div className="field">
                     <label htmlFor="new-package">New package</label>
-                    <input id="new-package" value={title} required maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+                    <input id="new-package" placeholder="Package name" value={title} required maxLength={200} onChange={(e) => setTitle(e.target.value)} />
                   </div>
                   <Button type="submit">Start package</Button>
                 </form>
               )}
             </section>
-            <section className="panel" aria-label="Published">
+            <section className="pub-section" aria-label="Published">
               <h2 className="editorial-heading">Published</h2>
               {!published.length && <p className="muted m-0">Nothing yet.</p>}
               <ul className="records">
@@ -73,7 +73,10 @@ export function PublicationDesk({ initial, opened = null }: { initial: Desk | nu
                   <li key={p.id}>
                     <details>
                       <summary>
-                        <b>{p.title}</b> · {conferenceLabel(p.publishedAt!)} · {p.publishedBy}
+                        <b>{p.title}</b>
+                        <span className="muted block text-sm">
+                          {conferenceLabel(p.publishedAt!)} · {p.publishedBy}
+                        </span>
                       </summary>
                       <ul className="m-0 pl-5">
                         {p.published.map((r) => (
@@ -88,7 +91,9 @@ export function PublicationDesk({ initial, opened = null }: { initial: Desk | nu
               </ul>
             </section>
           </div>
-          {current?.status === "draft" ? <Package key={current.id} pack={current} desk={desk} run={run} /> : <p className="muted">Open a package to work on it.</p>}
+          <div className="pub-detail">
+            {current?.status === "draft" ? <Package key={current.id} pack={current} desk={desk} run={run} /> : <p className="muted m-0 pub-section">Open a package from the list to work on it.</p>}
+          </div>
         </div>
       )}
     </>
@@ -114,32 +119,37 @@ function Package({ pack, desk, run }: { pack: PackageView; desk: Desk; run: Run 
         </p>
       )}
 
-      <section className="panel" aria-label="Composed here">
-        <h3 className="editorial-heading">Composed here</h3>
+      <section className="pub-section" aria-label="Composed here">
+        <div className="pub-section-head">
+          <h3 className="editorial-heading">Composed here</h3>
+          {!item && <Button variant="live" onClick={() => setItem(blankItem())}>Compose new</Button>}
+        </div>
         {!pack.items.length && <p className="muted m-0">No articles or developments yet.</p>}
-        <ul className="records">
-          {pack.items.map((c) => (
-            <li key={c.entityId} className="row">
-              <span>
-                <b>{titleOf(c.data)}</b>
-                <span className="muted block">
-                  {c.op === "retire" ? "Withdraws" : c.op === "update" ? "Revises" : "New"} ·{" "}
-                  {c.kind === "publication" ? CATEGORY_LABELS[PUBLICATION_CATEGORIES.find((x) => x === c.data.category) ?? "news"] : c.kind === "development" ? "Development" : `Held ${c.kind.replace("_", " ")} (prepared in the scenario)`}
-                </span>
-              </span>
-              <span>
-                {c.op !== "retire" && (c.kind === "publication" || c.kind === "development") && (
-                  <Button variant="quiet" onClick={() => setItem({ entityId: c.entityId, kind: c.kind as Item["kind"], data: c.data, disclosure: c.disclosure })}>
-                    Edit
+        {pack.items.length > 0 && (
+          <ul className="records">
+            {pack.items.map((c) => (
+              <li key={c.entityId} className="pub-item">
+                <div className="pub-item-info">
+                  <b>{titleOf(c.data)}</b>
+                  <span className="muted block text-sm">
+                    {c.op === "retire" ? "Withdraws" : c.op === "update" ? "Revises" : "New"} ·{" "}
+                    {c.kind === "publication" ? CATEGORY_LABELS[PUBLICATION_CATEGORIES.find((x) => x === c.data.category) ?? "news"] : c.kind === "development" ? "Development" : `Held ${c.kind.replace("_", " ")} (prepared in the scenario)`}
+                  </span>
+                </div>
+                <div className="pub-item-actions">
+                  {c.op !== "retire" && (c.kind === "publication" || c.kind === "development") && (
+                    <Button variant="quiet" onClick={() => setItem({ entityId: c.entityId, kind: c.kind as Item["kind"], data: c.data, disclosure: c.disclosure })}>
+                      Edit
+                    </Button>
+                  )}
+                  <Button variant="quiet" onClick={() => void run({ type: "item.remove", ...at, entityId: c.entityId })}>
+                    Remove
                   </Button>
-                )}
-                <Button variant="quiet" onClick={() => void run({ type: "item.remove", ...at, entityId: c.entityId })}>
-                  Remove
-                </Button>
-              </span>
-            </li>
-          ))}
-        </ul>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
         {item ? (
           <Composer
             key={item.entityId ?? "new"}
@@ -152,21 +162,20 @@ function Package({ pack, desk, run }: { pack: PackageView; desk: Desk; run: Run 
             }}
           />
         ) : (
-          <div className="row">
-            <Button onClick={() => setItem(blankItem())}>Compose</Button>
-            {desk.live.length > 0 && (
-              <>
-                <div className="field grow">
-                  <label htmlFor="live-item">Already published or held</label>
-                  <select id="live-item" value={live} onChange={(e) => setLive(e.target.value)}>
-                    <option value="">Choose one</option>
-                    {desk.live.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {titleOf(l.data)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+          desk.live.length > 0 && (
+            <div className="pub-existing">
+              <div className="field grow">
+                <label htmlFor="live-item">Revise or withdraw an existing item</label>
+                <select id="live-item" value={live} onChange={(e) => setLive(e.target.value)}>
+                  <option value="">Choose one</option>
+                  {desk.live.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {titleOf(l.data)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="pub-item-actions">
                 <Button
                   variant="quiet"
                   disabled={!live}
@@ -178,15 +187,15 @@ function Package({ pack, desk, run }: { pack: PackageView; desk: Desk; run: Run 
                   Revise
                 </Button>
                 <Button variant="quiet" disabled={!live} onClick={() => void run({ type: "item.retire", ...at, entityId: live })}>
-                  Withdraw it
+                  Withdraw
                 </Button>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )
         )}
       </section>
 
-      <section className="panel" aria-label="Drafts from elsewhere">
+      <section className="pub-section" aria-label="Drafts from elsewhere">
         <h3 className="editorial-heading">World changes drafted elsewhere</h3>
         <p className="muted m-0">Adjudicated consequences, map revisions and national changes. They publish with this package and cannot be published apart from it.</p>
         <ul className="records">

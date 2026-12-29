@@ -16,6 +16,22 @@ export function publicVotes(db: Reader) {
   const names = new Map(db.select().from(delegation).all().map((d) => [d.id, d]));
   const active = activeVote(db);
   const electorate = active && electorateOf(active);
+  const openBallots =
+    active && active.category === "resolution" && active.visibility === "public"
+      ? ballotsOf(db, active.id).reduce<{ for: string[]; against: string[]; abstain: string[] }>(
+          (acc, b) => {
+            const label = names.get(b.delegationId)?.name;
+            if (label && (b.choice === "for" || b.choice === "against" || b.choice === "abstain")) acc[b.choice].push(label);
+            return acc;
+          },
+          { for: [], against: [], abstain: [] },
+        )
+      : undefined;
+  if (openBallots) {
+    openBallots.for.sort((a, b) => a.localeCompare(b));
+    openBallots.against.sort((a, b) => a.localeCompare(b));
+    openBallots.abstain.sort((a, b) => a.localeCompare(b));
+  }
   const open = active && {
     voteId: active.id,
     category: active.category,
@@ -25,6 +41,7 @@ export function publicVotes(db: Reader) {
     majority: MAJORITY_LABELS[electorate!.majority],
     /** Taken or already closed in the ballot panel, so a count typed elsewhere would be refused. */
     byBallot: active.method !== "physical_aggregate" || active.status !== "open",
+    ballots: openBallots,
   };
 
   const decided = db

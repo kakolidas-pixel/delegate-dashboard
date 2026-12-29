@@ -19,8 +19,7 @@ export function QuorumLine() {
   const { counts } = useProceedings().snapshot;
   return (
     <p className="m-0" data-testid="quorum">
-      <b>{counts.quorum ? "Quorum met." : "No quorum."}</b> {counts.votingPresent} of {counts.registered} voting delegations
-      present, {counts.quorumNeeded} needed. {counts.presentAndVoting} present and voting. {counts.pending} pending.
+      {counts.votingPresent} of {counts.registered} voting delegations present. {counts.presentAndVoting} present and voting. {counts.pending} pending.
     </p>
   );
 }
@@ -41,7 +40,7 @@ export function RollCall() {
   };
 
   const mark = (status: Attendance) => {
-    if (!open || !current || current.attendance === status || (status === "present_voting" && !current.voting)) return;
+    if (!open || !current || current.attendance === status || (status === "present_voting" && !current.voting) || (current.attendance === "present_voting" && status === "present")) return;
     void send({ type: "attendance.mark", delegationId: current.id, status, ...(note && { note }) }).then((ok) => ok && setNote(""));
     if (status === "pending") return setChosen(current.id);
     // A correction stays where it is; a first mark moves on to the next pending delegation.
@@ -78,7 +77,7 @@ export function RollCall() {
           <Button
             key={status}
             variant={status === "pending" ? "quiet" : "plain"}
-            disabled={!open || current.attendance === status || (status === "present_voting" && !current.voting)}
+            disabled={!open || current.attendance === status || (status === "present_voting" && !current.voting) || (current.attendance === "present_voting" && status === "present")}
             onClick={() => mark(status)}
           >
             {ATTENDANCE_LABELS[status]} <kbd>{key}</kbd>
@@ -149,7 +148,7 @@ export function FrontBench() {
             <Button
               key={status}
               variant="quiet"
-              disabled={d.attendance === status || (status === "present_voting" && !d.voting)}
+              disabled={d.attendance === status || (status === "present_voting" && !d.voting) || (d.attendance === "present_voting" && status === "present")}
               onClick={() => void send({ type: "attendance.mark", delegationId: d.id, status }).then((ok) => ok && setChosen(null))}
             >
               {ATTENDANCE_LABELS[status]}

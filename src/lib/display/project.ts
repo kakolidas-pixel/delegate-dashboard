@@ -159,7 +159,7 @@ function fromRecord(facts: Facts, settings: Settings, { scene, params }: SceneRe
     // A custom time's label is the Board's own note, so it is not published.
     label: p.floor ? (p.floor.kind === "custom" ? "Speaking time" : p.floor.label) : "",
     clock: clockOf(p.floor),
-    next: waiting(queue, role).slice(0, 5),
+    next: waiting(queue, role).slice(0, 4),
     note: "",
   });
 
@@ -208,7 +208,7 @@ function fromRecord(facts: Facts, settings: Settings, { scene, params }: SceneRe
     }
     case "moderated":
       if (p.stage !== "moderated") return null;
-      return { kind: "moderated", topic: p.consultation?.topic ?? "", total: clockOf(p.block), ...speech("Moderated consultation", "consultation") };
+      return { kind: "moderated", topic: p.consultation?.topic ?? "", total: clockOf(p.block), ...speech("Moderated caucus", "consultation") };
     case "unmoderated":
       if (p.stage !== "unmoderated" || !p.block) return null;
       return {
@@ -287,6 +287,8 @@ function fromRecord(facts: Facts, settings: Settings, { scene, params }: SceneRe
           needed: final.needed,
           majority: final.majority,
           abstentions: "Abstentions permitted unless present and voting.",
+          showColumns: true,
+          ballots: final.ballots,
         };
       if (amendment?.vote && !pendingMotion(p, "voting"))
         return {
@@ -297,6 +299,7 @@ function fromRecord(facts: Facts, settings: Settings, { scene, params }: SceneRe
           needed: amendment.vote.needed,
           majority: "Simple majority",
           abstentions: "Abstentions permitted unless present and voting.",
+          showColumns: false,
         };
       const m = pendingMotion(p, "voting");
       if (!m?.snapshot) return null;
@@ -308,6 +311,7 @@ function fromRecord(facts: Facts, settings: Settings, { scene, params }: SceneRe
         needed: m.snapshot.needed,
         majority: "Simple majority",
         abstentions: "No abstentions",
+        showColumns: false,
       };
     }
     case "result": {

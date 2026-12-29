@@ -66,11 +66,6 @@ function presentMember(ctx: Context, id: number) {
   const m = member(ctx, id);
   return isPresent(m.attendance) ? m : refuse(`${m.name} is not marked present.`);
 }
-const needQuorum = (ctx: Context) => {
-  const t = tallyMembers(ctx.members);
-  if (!t.quorum) refuse(`No quorum. ${t.votingPresent} voting delegations are present and ${t.quorumNeeded} are needed.`);
-};
-
 const newId = (s: Proceedings, prefix: string) => `${prefix}${s.nextId++}`;
 const live = (t: Timer | null): t is Timer => !!t && t.status !== "ended";
 /** A speech has begun and not finished. */
@@ -184,7 +179,6 @@ function moveStage(s: Proceedings, ctx: Context, to: Stage): EngineEvent {
   if (CONSULTATIONS.includes(from)) refuse("Close the consultation first.");
   if (!canMove(from, to)) refuse(`${STAGE_LABELS[from]} cannot move to ${STAGE_LABELS[to].toLowerCase()}.`);
   if (speechInProgress(s)) refuse("End the current speech first.");
-  if (to !== "roll_call") needQuorum(ctx);
   releaseFloor(s, ctx.now);
   s.block = to === "lobbying" ? newTimer("lobbying", "Lobbying", s.times.lobbying ?? ctx.durations.lobbying) : null;
   s.resumeStage = to === "roll_call" ? (from === "opening" ? s.resumeStage : from) : null;
@@ -209,7 +203,6 @@ function openDebate(s: Proceedings, ctx: Context, documentId: number): EngineEve
   if (CONSULTATIONS.includes(s.stage)) refuse("Close the consultation first.");
   if (speechInProgress(s)) refuse("End the current speech first.");
   if (s.stage !== "formal_debate") moveStage(s, ctx, "formal_debate");
-  needQuorum(ctx);
   releaseFloor(s, ctx.now);
   const before = s.queues.debate;
   if (s.debate) s.debateQueues[s.debate.documentId] = before;
@@ -230,7 +223,6 @@ function openDebate(s: Proceedings, ctx: Context, documentId: number): EngineEve
 }
 
 const eligibility = (ctx: Context) => {
-  needQuorum(ctx);
   const eligible = tallyMembers(ctx.members).votingPresent;
   return { eligible, needed: simpleMajority(eligible), at: ctx.now };
 };
@@ -533,7 +525,6 @@ function handle(s: Proceedings, command: ProceduralCommand, ctx: Context): Engin
     }
     case "motion.consensus": {
       const motion = findMotion(s, command.motionId, "proposed");
-      needQuorum(ctx);
       checkCanCarry(s, motion);
       motion.status = "consensus";
       carryOut(s, ctx, motion);
@@ -613,6 +604,7 @@ function handle(s: Proceedings, command: ProceduralCommand, ctx: Context): Engin
       const to = command.status;
       if (from === to) refuse(`${m.name} is already marked that way.`);
       if (to === "present_voting" && !m.voting) refuse(`${m.name} is an observer and cannot be present and voting.`);
+      if (from === "present_voting" && to === "present") refuse(`${m.name} is present and voting and cannot switch to present.`);
       m.attendance = to;
       const arrived = isPresent(to) && !isPresent(from);
       // Late arrivals join the end of an opening list that already exists.

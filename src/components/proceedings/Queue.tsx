@@ -9,7 +9,7 @@ import { POSTURE } from "./RollCall";
 import { DelegationSelect } from "./pickers";
 import { useDelegations, useProceedings } from "./Provider";
 
-const TITLES: Record<QueueName, string> = { opening: "Opening speeches", consultation: "Consultation speakers", debate: "Formal debate speakers" };
+const TITLES: Record<QueueName, string> = { opening: "Opening speeches", consultation: "Caucus speakers", debate: "Formal debate speakers" };
 
 export function Queue() {
   const { snapshot, send } = useProceedings();

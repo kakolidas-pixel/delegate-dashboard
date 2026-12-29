@@ -6,8 +6,8 @@ export const STAGE_LABELS = {
   roll_call: "Roll call",
   opening_speeches: "Opening speeches",
   floor: "Open floor",
-  moderated: "Moderated consultation",
-  unmoderated: "Unmoderated consultation",
+  moderated: "Moderated caucus",
+  unmoderated: "Unmoderated caucus",
   round_robin: "Round robin",
   lobbying: "Lobbying",
   formal_debate: "Formal debate",
@@ -89,8 +89,8 @@ export type DebateStep = keyof typeof DEBATE_STEPS;
 export type Debate = { documentId: number; step: DebateStep };
 
 export const MOTION_LABELS = {
-  moderated: "Moderated consultation of the whole",
-  unmoderated: "Unmoderated consultation of the whole",
+  moderated: "Moderated caucus",
+  unmoderated: "Unmoderated caucus",
   round_robin: "Round robin",
   lobbying: "Move to lobbying",
   formal_debate: "Open formal debate",
