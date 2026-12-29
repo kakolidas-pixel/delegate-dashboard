@@ -8,6 +8,7 @@ import { READINGS, routeOf, type AiFeature, type AiSettings, type Reading } from
 import { markerChanges, normalise } from "../../lib/legislation/analysis";
 import { addressesModel, detailSignals, forceSignals, screenChange } from "../../lib/legislation/screen";
 import { PAGE_NUMBER } from "../../lib/resolution/extract";
+import { composeSummary, operativeClauses } from "../../lib/resolution/measures";
 import { segment, sizeOf, type Item } from "../../lib/resolution/segment";
 import { checkCrisisAnswer, CRISIS_OUTPUTS, isCrisisKind, type CrisisInputs, type CrisisKind, type Submission } from "./crisis-tasks";
 import { PROMPTS, SHARED_VERSION, systemPrompt, type LanguageTask } from "./prompts";
@@ -55,12 +56,17 @@ const clashesOf = (ref: z.ZodType<string> = z.string().max(24), least = 0) =>
       .array(z.strictObject({ clauses: z.array(ref).min(least).max(8), differs: z.array(z.enum(DIFFERS)).max(5), evidence: z.array(z.string().max(160)).max(4), explanation: z.string().max(300), relation: z.enum(RELATIONS), confidence }))
       .max(12),
   });
+const entities = z.array(z.strictObject({ name: z.string().max(120), type: z.enum(ENTITY_TYPES) })).max(30);
+/** The model lists measures clause by clause; the summary itself is put together by rule. */
+const summaryOf = (ref: z.ZodType<string>, most: number) =>
+  z.strictObject({ measures: z.array(z.strictObject({ ref, text: z.string().max(240) })).max(most), category: z.enum(CATEGORIES), entities });
+const DIMENSIONS = ["actor", "action", "obligation", "scope", "condition", "timing", "effect"] as const;
 const readingsOf = (n: z.ZodType<number>) => z.strictObject({ items: z.array(z.strictObject({ n, reason: short, reading: z.enum(Object.keys(READINGS) as [Reading, ...Reading[]]) })).max(20) });
 
 export const OUTPUTS = {
   ...CRISIS_OUTPUTS,
   structure: readingsOf(z.number().int()),
-  doc_summary: z.strictObject({ summary: z.string().max(1200), category: z.enum(CATEGORIES), entities: z.array(z.strictObject({ name: z.string().max(120), type: z.enum(ENTITY_TYPES) })).max(30) }),
+  doc_summary: summaryOf(z.string().max(24), 40),
   doc_checks: flagsOf(["omission", "ambiguity", "formatting"]),
   doc_contradictions: clashesOf(),
   doc_redundancy: flagsOf(["redundancy"]),
@@ -72,8 +78,11 @@ export const OUTPUTS = {
     confidence,
   }),
   amendment_consistency: flagsOf(["contradiction", "redundancy", "scope"]),
-  equivalence: z.strictObject({ reason: short, verdict: z.enum(["equivalent", "different", "unsure"]) }),
-  conflict: z.strictObject({ explanation: short, relation: z.enum(["conflicting", "complementary", "independent", "unsure"]) }),
+  equivalence: z.strictObject({
+    differences: z.array(z.strictObject({ dimension: z.enum(DIMENSIONS), a: z.string().max(100), b: z.string().max(100), consequence: z.string().max(300) })).max(3),
+    verdict: z.enum(["equivalent", "potentially_equivalent", "different", "unsure"]),
+  }),
+  conflict: z.strictObject({ explanation: z.string().max(500), relation: z.enum(["conflicting", "complementary", "independent", "unsure"]) }),
   materiality: z.strictObject({ reason: short, suggestion: z.enum(["technical", "substantive", "unsure"]) }),
   retrieval: z.strictObject({ pairs: z.array(z.strictObject({ a: z.number().int(), b: z.number().int(), similarity: z.number() })) }),
 };
@@ -85,14 +94,15 @@ type Raw = { [K in AiFeature]: z.output<(typeof OUTPUTS)[K]> };
 export type Flag = { category: string; clauses: string[]; explanation: string; confidence: "low" | "medium" | "high"; evidence?: string[]; note?: string };
 type Flagged = { flags: Flag[] };
 /** What a task returns: the model's answer after the rules have been over it. */
-export type Outputs = Omit<Raw, "doc_checks" | "doc_contradictions" | "doc_redundancy" | "doc_ambiguity" | "doc_crossref" | "amendment_consistency" | "equivalence" | "conflict" | "materiality"> & {
+export type Outputs = Omit<Raw, "doc_summary" | "doc_checks" | "doc_contradictions" | "doc_redundancy" | "doc_ambiguity" | "doc_crossref" | "amendment_consistency" | "equivalence" | "conflict" | "materiality"> & {
+  doc_summary: { summary: string; category: Raw["doc_summary"]["category"]; entities: Raw["doc_summary"]["entities"]; notes: string[] };
   doc_checks: Flagged;
   doc_contradictions: Flagged;
   doc_redundancy: Flagged;
   doc_ambiguity: Flagged;
   doc_crossref: Flagged;
   amendment_consistency: Flagged;
-  equivalence: { verdict: "equivalent" | "different" | "unsure"; reason: string; differences: string[]; basis: Basis };
+  equivalence: { verdict: Raw["equivalence"]["verdict"]; reason: string; differences: string[]; basis: Basis };
   conflict: { relation: "conflicting" | "complementary" | "independent" | "unsure"; explanation: string; terms: string[] };
   materiality: { suggestion: "technical" | "substantive" | "unsure"; markers: string[]; reason: string; basis: Basis };
 };
@@ -220,6 +230,9 @@ function weigh(flag: Flag, texts: Map<string, string>): Flag {
   return flag;
 }
 
+/** A reply held to a length is cut mid-sentence by the model's grammar. Say so. */
+const whole = (text: string, limit: number) => (text.length >= limit - 1 && !/[.!?”"]$/.test(text) ? `${text} … (cut off at the length limit)` : text);
+
 const CATEGORY_OF = { direct_contradiction: "contradiction", possible_inconsistency: "possible", difference_in_scope: "scope" } as const;
 
 /**
@@ -245,7 +258,7 @@ function gather(answers: { flags: Found[] }[], blocks: Item[][]) {
       {
         category: relation ? CATEGORY_OF[relation] : (found as Raw["doc_checks"]["flags"][number]).category,
         clauses: [...new Set(clauses as string[])],
-        explanation: found.explanation,
+        explanation: whole(found.explanation, 300),
         confidence: found.confidence,
         ...("evidence" in found ? { evidence: found.evidence } : {}),
       },
@@ -263,7 +276,7 @@ const refsIn = (items: Item[]) => z.enum([...new Set(items.map((i) => i.ref))] a
 const pairsOf = <T>(list: T[]) => (list.length < 2 ? [list] : list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b])));
 
 /** Summaries of pieces are summarised in turn, in as many rounds as it takes to fit one request. */
-async function reduce<K extends "doc_summary" | "crisis_summary">(run: Run, parts: { of: string; summary: string }[], extra: object): Promise<Raw[K]> {
+async function reduce(run: Run, parts: { of: string; summary: string }[]): Promise<Raw["crisis_summary"]> {
   for (let round = 0; ; round++) {
     const room = roomFor(run.kind, run.settings) - 500;
     const groups: (typeof parts)[] = [];
@@ -277,26 +290,37 @@ async function reduce<K extends "doc_summary" | "crisis_summary">(run: Run, part
       groups.at(-1)!.push(part);
       used += size;
     }
-    if (groups.length === 1) return ask<K>(run, { ...extra, parts });
+    if (groups.length === 1) return ask<"crisis_summary">(run, { parts });
     if (groups.length === parts.length || round > 5) throw new AiError("too_long", "The document is too long to summarise at this context size. Raise it in Settings.");
     const next = [];
-    for (const group of groups) next.push({ of: `${group[0]!.of} to ${group.at(-1)!.of}`, summary: (await ask<K>(run, { ...extra, parts: group })).summary });
+    for (const group of groups) next.push({ of: `${group[0]!.of} to ${group.at(-1)!.of}`, summary: (await ask<"crisis_summary">(run, { parts: group })).summary });
     parts = next;
   }
 }
 
+/** Above this many operative clauses the model is not asked to paraphrase them: they are quoted, which is quicker and exact. */
+export const PARAPHRASE_LIMIT = 12;
+
 async function summarise(run: Run, input: DocumentInput): Promise<Stored<"doc_summary">> {
+  const operative = operativeClauses(input.blocks);
+  const paraphrase = operative.length <= PARAPHRASE_LIMIT;
   const split = pieces(run, input.blocks);
   const answers: Raw["doc_summary"][] = [];
-  for (const clauses of split) answers.push(await ask<"doc_summary">(run, { title: input.title, clauses }));
-  if (answers.length === 1) return { ...answers[0]!, pieces: 1 };
-  const whole = await reduce<"doc_summary">(
-    run,
-    answers.map((a, i) => ({ of: `${split[i]![0]!.ref}-${split[i]!.at(-1)!.ref}`, summary: a.summary })),
-    { title: input.title },
-  );
-  const entities = [...new Map([...answers, whole].flatMap((a) => a.entities).map((e) => [e.name.toLowerCase(), e])).values()];
-  return { ...whole, entities: entities.slice(0, 30), pieces: split.length };
+  for (const clauses of split) {
+    const refs = clauses.filter((c) => c.ref.startsWith("O"));
+    const format = paraphrase && refs.length ? summaryOf(refsIn(refs), PARAPHRASE_LIMIT) : summaryOf(z.string(), 0);
+    answers.push(await ask<"doc_summary">(run, { title: input.title, list: paraphrase ? "measures" : "no measures", clauses }, format));
+  }
+  const source = normalise(`${input.title} ${input.blocks.flat().map((i) => i.text).join(" ")}`);
+  // A name that is not in the text is not one the resolution names.
+  const named = answers.flatMap((a) => a.entities).filter((e) => source.includes(normalise(e.name)));
+  const category = answers.map((a) => a.category).find((c) => c !== "other") ?? "other";
+  return {
+    ...composeSummary(operative, paraphrase ? answers.flatMap((a) => a.measures) : []),
+    category,
+    entities: [...new Map(named.map((e) => [e.name.toLowerCase(), e])).values()].slice(0, 30),
+    pieces: split.length,
+  };
 }
 
 /** Submissions divided so that each request holds them whole or in numbered parts. */
@@ -378,7 +402,7 @@ async function answerTask<K extends AiFeature>(kind: K, input: Inputs[K], provid
       const answers = [];
       for (const part of split) answers.push(await ask<"crisis_summary">(run, { submissions: part }));
       if (answers.length === 1) return done({ ...answers[0]!, pieces: 1 });
-      const whole = await reduce<"crisis_summary">(run, answers.map((a, i) => ({ of: `part ${i + 1}`, summary: a.summary })), {});
+      const whole = await reduce(run, answers.map((a, i) => ({ of: `part ${i + 1}`, summary: a.summary })));
       return done({ ...whole, pieces: split.length });
     }
     case "crisis_extraction": {
@@ -439,28 +463,57 @@ function rivals({ a, b }: Inputs["equivalence"]) {
 
 /** "Each", "every" and "all" are not treated as a difference by rule. */
 const collective = (text: string) => text.replace(/\b(?:each|every)\b/gi, "all");
+/** "Every contract" and "all contracts" written one way. Only that pattern: no other plural is touched. */
+const distributed = (text: string) => normalise(text).replace(/\b(?:every|each) (\p{L}+)/gu, "all $1s");
+
+type Difference = Raw["equivalence"]["differences"][number];
+/** A change of effect has to be shown: words quoted from each side, and what follows from them in a named respect. */
+function demonstrated(d: Difference, a: string, b: string) {
+  const [x, y] = [normalise(d.a), normalise(d.b)];
+  return (
+    d.dimension !== "action" &&
+    d.dimension !== "effect" &&
+    !!(x || y) &&
+    x !== y &&
+    normalise(a).includes(x) &&
+    normalise(b).includes(y) &&
+    d.consequence.trim().length > 0 &&
+    !/\b(?:word|wording|term|phrase|phrasing)s?\b/i.test(d.consequence)
+  );
+}
+const describeDifference = (d: Difference) => `${d.dimension}: “${d.a}” against “${d.b}” (${whole(d.consequence, 300)})`;
 
 async function equate(run: Run, pair: Inputs["equivalence"]): Promise<Outputs["equivalence"]> {
   const { a, b } = pair;
-  if (a.operation === b.operation && a.target === b.target && a.original === b.original && normalise(a.proposed) === normalise(b.proposed))
-    return { verdict: "equivalent", reason: "The text is the same once capitals, spacing and the closing mark are set aside.", differences: [], basis: "rule" };
+  const same = a.operation === b.operation && a.target === b.target && a.original === b.original;
+  const rule = (verdict: Outputs["equivalence"]["verdict"], reason: string, differences: string[] = []): Outputs["equivalence"] => ({ verdict, reason, differences, basis: "rule" });
+  if (same && normalise(a.proposed) === normalise(b.proposed)) return rule("equivalent", "The text is the same once capitals, spacing and the closing mark are set aside.");
+  if (same && distributed(a.proposed) === distributed(b.proposed))
+    return rule("equivalent", "The only difference is “every” or “each” with a singular against “all” with a plural. Check whether each case must be dealt with separately.");
   const [x, y] = [collective(a.proposed), collective(b.proposed)];
   // Actors are left to the model: "State" and "Member State" need reading.
   const differences = [...forceSignals(x, y).filter((d) => !d.startsWith("Actors")), ...(a.operation === "delete") !== (b.operation === "delete") ? ["One deletes and the other does not"] : []];
-  if (differences.length) return { verdict: "different", reason: "A rule found a possible difference in effect.", differences: differences.slice(0, 8), basis: "rule" };
-  const { reason, verdict } = await ask<"equivalence">(run, rivals(pair));
-  const says = /\b(?:differs?|different|not (?:the same|equivalent))\b/i.test(reason) && !/\b(?:no|not materially) differen|\b(?:do|does) not differ/i.test(reason);
-  const agrees = /\b(?:same (?:legal )?effect|are equivalent|no (?:material )?difference)\b/i.test(reason) && !/\bnot (?:the same|equivalent)\b/i.test(reason);
-  if ((verdict === "equivalent" && says) || (verdict === "different" && agrees))
-    return { verdict: "unsure", reason: `The model's reason did not support its answer: ${reason}`, differences: [], basis: "model" };
-  return { verdict, reason, differences: [], basis: "model" };
+  if (differences.length) return rule("different", "A rule found a possible difference in effect.", differences.slice(0, 8));
+  const answer = await ask<"equivalence">(run, rivals(pair));
+  const shown = answer.differences.filter((d) => demonstrated(d, a.proposed, b.proposed)).map(describeDifference);
+  const model = (verdict: Outputs["equivalence"]["verdict"], reason: string, list: string[] = []): Outputs["equivalence"] => ({ verdict, reason, differences: list, basis: "model" });
+  if (answer.verdict === "different")
+    return shown.length
+      ? model("different", "The model reads a difference in effect.", shown)
+      : model("unsure", "The wordings differ, but no difference in actors, obligations, scope, conditions or timing was shown.", answer.differences.map(describeDifference));
+  if (answer.verdict !== "unsure" && shown.length) return model("unsure", "The model called them equivalent and also showed a difference.", shown);
+  return model(
+    answer.verdict,
+    answer.verdict === "unsure" ? "The model could not tell." : "No difference in effect was shown. Nothing is merged: the Board decides.",
+    answer.differences.map(describeDifference),
+  );
 }
 
 async function relate(run: Run, pair: Inputs["conflict"]): Promise<Outputs["conflict"]> {
   const { explanation, relation } = await ask<"conflict">(run, rivals(pair));
   const inconsistent =
     (relation === "conflicting" && SAYS_COMPATIBLE.test(explanation)) || ((relation === "independent" || relation === "complementary") && /\bcannot both\b/i.test(explanation));
-  return inconsistent ? { relation: "unsure", explanation: `The model's reason did not support its answer: ${explanation}`, terms: [] } : { relation, explanation, terms: detailSignals(pair.a.proposed, pair.b.proposed).slice(0, 8) };
+  return inconsistent ? { relation: "unsure", explanation: `The model's reason did not support its answer: ${explanation}`, terms: [] } : { relation, explanation: whole(explanation, 500), terms: detailSignals(pair.a.proposed, pair.b.proposed).slice(0, 8) };
 }
 
 const HEADING = /^(?:annex|appendix|schedule|part|chapter|section)\s+(?:[ivxlc]+|\d+|[a-z])\b\s*(?:[:.–—-][^.;,]*)?$/i;

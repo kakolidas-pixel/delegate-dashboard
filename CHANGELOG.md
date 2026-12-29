@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.28.0 — Second pass on the HAL benchmark
+
+- Resolution summaries are built by rule, one line per operative clause. A model paraphrase is used only where it traces to the clause; long resolutions quote clause openings and need no synthesis request.
+- Equivalence differences must be shown in actors, obligations, scope, conditions or timing, else the answer is unsure. New "potentially equivalent" answer.
+- Explanations cut at a length limit are marked, and the limits are higher.
+- Benchmark: corrected the amendment summary check; one equivalence expectation relaxed (report/declare). **Not yet run on HAL.** No migration.
+
 ## 0.27.0 — Fixes from the HAL benchmark
 
 - Technical or substantive is screened by rule first; a model is asked only about apparent spelling slips.

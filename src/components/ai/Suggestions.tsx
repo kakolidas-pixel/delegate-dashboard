@@ -71,7 +71,7 @@ export function Pair({ pair }: { pair: Suggestions["pairs"][number] }) {
   const { equivalence, conflict } = pair;
   const eq = equivalence?.result;
   const co = conflict?.result;
-  const verdict = { equivalent: "Probably equivalent in substance", different: "Possible substantive difference", unsure: "Cannot tell whether they are equivalent" };
+  const verdict = { equivalent: "Probably equivalent in substance", potentially_equivalent: "Potentially equivalent: compare them", different: "Possible substantive difference", unsure: "Cannot tell whether they are equivalent" };
   const relation = { conflicting: "May conflict", complementary: "May complement each other", independent: "Appear independent", unsure: "Cannot tell how they relate" };
   return (
     <div className="grid gap-2" data-testid={`pair-${pair.a}-${pair.b}`}>

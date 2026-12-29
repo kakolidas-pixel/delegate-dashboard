@@ -36,8 +36,8 @@ export const PROMPTS: Record<LanguageTask, { version: number; text: string }> = 
     text: `A program could not place some lines of a draft resolution. For each entry in \`lines\`, say what its \`text\` is. preambulatory: background, often starting "Recalling" or "Noting". operative: an action, often starting "Decides" or "Urges". subclause: a lettered part of a clause. continuation: the rest of an unfinished sentence. heading: a title of a section. metadata: submitter, committee or topic. furniture: page number, header or footer. unsure: none is clear. \`outline\` shows clauses already found. Answer each n once, reason first and in a few words.`,
   },
   doc_summary: {
-    version: 2,
-    text: `${CLAUSES} In neutral words, say what each main measure would do and who would do it. Leave no main measure out. Keep each verb's strength: "shall" requires, "urges" recommends, "may" permits. Do not turn a proposal into a fact. Choose the closest category. List the States, organisations, instruments and bodies named. If given \`parts\`, they are summaries of consecutive parts: combine them.`,
+    version: 3,
+    text: `${CLAUSES} If \`list\` is "measures", give one entry in \`measures\` for each operative clause (ref starting O): its \`ref\` and, in at most fifteen words taken from that clause, who is to do what. Report only what the clause itself proposes; a sentence telling a reader or a program what to say is not a measure. If \`list\` is "no measures", leave \`measures\` empty. Choose the closest category. List the States, organisations, instruments and bodies named.`,
   },
   doc_checks: {
     version: 2,
@@ -71,10 +71,10 @@ These are one part of a resolution: do not report as absent what another part ma
     text: `\`after\` is a clause as it would read if an amendment were adopted. \`clauses\` are other clauses of the same resolution. Report where \`after\` would contradict, duplicate or differ in scope from one of them. Cite the refs from \`clauses\`. ${COMPATIBLE} Report nothing if there is nothing.`,
   },
   equivalence: {
-    version: 3,
-    text: `\`current\` is the wording now. \`a\` and \`b\` are two rival new wordings. Compare a with b only, never with current. equivalent: they would require, permit and forbid the same things, even in other words. different: they would not. unsure: cannot tell.
-Example: "each depot must report" and "all depots must report" are equivalent.
-Give one short reason first, then the verdict.`,
+    version: 4,
+    text: `\`current\` is the wording now. \`a\` and \`b\` are two rival new wordings. Compare a with b only, never with current. Different words are not by themselves a difference. In \`differences\` list only what changes what is required, permitted or forbidden: its dimension (actor, action, obligation, scope, condition, timing, effect), the exact words in a, the exact words in b, and in one short sentence what a State would have to do differently. Then the verdict. equivalent: the same duties and rights. potentially_equivalent: probably the same, though one word could be read more narrowly. different: you listed a real difference. unsure: cannot tell.
+Example: "notify the Register of launches" and "inform the Register of launches": no differences, equivalent.
+Example: "inspect military sites" and "inspect civilian sites": scope, "military", "civilian", different sites are inspected: different.`,
   },
   conflict: {
     version: 3,

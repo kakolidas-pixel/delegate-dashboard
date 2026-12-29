@@ -2,7 +2,7 @@
 
 The application and Ollama run on the same machine (HAL: Intel i5-8265U, 4 cores and 8 threads, 14 GiB usable, no GPU, Node 24). The application talks to Ollama's native API at `http://127.0.0.1:11434` and to nothing else. With Ollama stopped, everything except the suggestions works as before.
 
-**0.26.0 was benchmarked on HAL** (2026-12-29, Ollama 0.40.17, 3 runs of 13 cases): 15 of 39 answers as expected, none failed, median 30.9 s, 95th percentile 55.2 s. **0.27.0 has not been run with a real model**: its tests use a scripted one, so no accuracy or latency claim is made for it. Run the benchmark below before relying on it.
+**0.26.0 was benchmarked on HAL** (2026-12-29, Ollama 0.40.17, 3 runs of 13 cases): 15 of 39 answers as expected, none failed, median 30.9 s, 95th percentile 55.2 s. **0.27.0 on HAL:** 75 of 87 as expected, 27 of 27 rule-screened cases correct, median 15.4 s, no failures; four cases failed on every run. **0.28.0 has not been run with a real model**, so no accuracy or latency claim is made for it. Run the benchmark below before relying on it.
 
 All answers are advisory and shown only on the Board's screens. The model is given no tools, its reply must match a fixed schema, and no code turns a reply into an action. No reply has a field for new wording.
 
@@ -31,8 +31,8 @@ Set centrally in `TASKS` in `src/lib/ai.ts`; the Board can change the model tier
 
 | Tier | Default model | Tasks (answer limit in tokens) |
 | --- | --- | --- |
-| Routine | `qwen3:1.7b` | structure (800), doc_summary (500), doc_checks (700), amendment_summary (250), crisis_summary (700), crisis_extraction (700), crisis_grouping (700) |
-| Complex | `qwen3:4b` | doc_contradictions (800), doc_redundancy (700), doc_ambiguity (800), doc_crossref (800), amendment_implications (600), amendment_consistency (600), equivalence (200), conflict (250), materiality (150), crisis_contradiction (900), crisis_continuity (900) |
+| Routine | `qwen3:1.7b` | structure (800), doc_summary (700), doc_checks (700), amendment_summary (250), crisis_summary (700), crisis_extraction (700), crisis_grouping (700) |
+| Complex | `qwen3:4b` | doc_contradictions (800), doc_redundancy (700), doc_ambiguity (800), doc_crossref (800), amendment_implications (600), amendment_consistency (600), equivalence (500), conflict (300), materiality (150), crisis_contradiction (900), crisis_continuity (900) |
 | Embedding | `nomic-embed-text` | see below |
 
 `nomic-embed-text` writes no text. It turns wording into numbers so that closeness in meaning can be measured, and is used in two places only: **Find related proposals** in the Amendment Ledger, and the similarity figure beside an equivalence answer. A similarity score says what is worth reading, not what agrees: opposite proposals can score very high.
@@ -66,6 +66,10 @@ The rules are word lists. They can raise a change that alters nothing, and miss 
 
 **Findings:** contradiction and cross-document answers state what differs (actor, obligation, scope, condition, time), quote both clauses, then choose direct contradiction, possible inconsistency, difference in scope or compatible. A direct contradiction is shown as *possible* if the explanation denies it, if only one clause carries a condition or exception, or if the quotations are not found in both. A finding that cannot be tied to a clause sent is set aside, shown as such, and the result is not presented as clean.
 
+**Resolution summaries** (`lib/resolution/measures.ts`): one line for every operative clause, with its force (requires, permits, recommends, declares, states) read by rule from the clause. With 12 operative clauses or fewer the model paraphrases each; a paraphrase is used only if its words trace to the first sentence of that clause and it keeps its numbers, negation and force, and otherwise the clause is quoted. Longer resolutions are quoted (first 30 words, marked "…") and the model is asked only for category and named entities. Text after a clause's first sentence is not summarised and is pointed out. An entity not found in the text is left out. Preambulatory clauses are not listed. This lowers the reach of injected text; an instruction written as part of a clause's first sentence is still quoted as that clause's content. The word test is coarse: a paraphrase that rearranges the clause's own words can pass.
+
+**Equivalence differences:** a "different" from the model stands only if it quotes words from each proposal and names what follows in actors, obligations, scope, conditions or timing. Otherwise the answer is "unsure". A verb change alone is left unsure. "Every X" against "all Xs" is reported as probably equivalent by rule. Nothing is merged or grouped from any of this.
+
 **Doubtful lines:** page marks and annex or section headings are read by rule.
 
 **Instructions in submitted text:** some forms are recognised and marked on the answer. This is a heuristic and the prompt wording only lowers the risk. **Neither eliminates prompt injection.** What protects the committee is that no answer can change anything.
@@ -74,7 +78,7 @@ The rules are word lists. They can raise a change that alters nothing, and miss 
 
 Clauses are referred to by position (`O2`, `O2.1`), so faulty printed numbering cannot confuse references. `lib/resolution/segment.ts` cuts on clause boundaries; a clause too long for one request is divided into numbered parts.
 
-- Summaries: each part, then a summary of the summaries, in as many rounds as needed.
+- Resolution summaries: one request for each part and no synthesis; the summary is put together by rule (below). Crisis summaries: each part, then a summary of the summaries.
 - Contradictions and redundancy: every part is read beside every other part. Cost grows with the square of the number of parts.
 - Cross-document: every part of one beside every part of the other.
 - A finding that cites a clause not sent is set aside; the screen shows it as unplaced and does not call the result clean.
@@ -152,7 +156,9 @@ npm run ai:benchmark -- --runs 3
 
 It first reports whether Ollama returned reasoning text despite `think: false`, then runs invented cases through the real rules, prompts and routing: the 13 of the 0.26.0 run with unchanged expectations, then new materiality, comparison, contradiction, gap, line, summary (including a long one and injected instructions), amendment and directive cases. Answers marked "by rule" never reached a model, so report them apart from model answers. The checks on summaries are crude word matches: read the printed summaries.
 
-Expectation notes: "apparent but compatible" still expects no direct contradiction, but a *possible inconsistency* now passes, which is more lenient than before (there was no such answer). "same effect, other words" still expects equivalent: "every contract" and "all contracts" impose the same duty here. Then:
+Expectation notes (0.28.0): "other verb, same duty" (report, declare) now accepts anything but *different*; the amendment summary check accepts any wording that says reporting became permitted or no longer required (`scripts/ai-expect.ts`); the long summary must also not mention an Executive Board or call measures voluntary.
+
+Earlier notes: "apparent but compatible" still expects no direct contradiction, but a *possible inconsistency* now passes, which is more lenient than before (there was no such answer). "same effect, other words" still expects equivalent: "every contract" and "all contracts" impose the same duty here. Then:
 
 ```bash
 ollama ps

@@ -90,7 +90,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const ANSWERS = {
   materiality: { reason: "A different word.", suggestion: "substantive" },
-  equivalence: { reason: "Not the same effect.", verdict: "different" },
+  equivalence: { differences: [], verdict: "different" },
   conflict: { explanation: "Both cannot stand.", relation: "conflicting" },
   structure: { items: [{ n: 1, reading: "heading", reason: "Set apart." }] },
 };

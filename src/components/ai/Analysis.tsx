@@ -63,7 +63,12 @@ function Result({ a }: { a: One }) {
     const r = result as Stored<"doc_summary">;
     return (
       <>
-        <p className="m-0">{r.summary}</p>
+        <p className="m-0 whitespace-pre-line">{r.summary}</p>
+        {r.notes?.map((n) => (
+          <p key={n} className="m-0">
+            {n}
+          </p>
+        ))}
         <p className="m-0">
           <b>Category:</b> {r.category}
         </p>

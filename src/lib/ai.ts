@@ -14,7 +14,7 @@ import { z } from "zod";
 export type Tier = "routine" | "complex";
 export const TASKS = {
   structure: { label: "Reading ambiguous lines in a draft", tier: "routine", maxTokens: 800 },
-  doc_summary: { label: "Resolution: summary, category and named entities", tier: "routine", maxTokens: 500 },
+  doc_summary: { label: "Resolution: summary, category and named entities", tier: "routine", maxTokens: 700 },
   doc_checks: { label: "Resolution: missing information, clarity and formatting", tier: "routine", maxTokens: 700 },
   doc_contradictions: { label: "Resolution: internal contradictions and conflicting clauses", tier: "complex", maxTokens: 800 },
   doc_redundancy: { label: "Resolution: semantic redundancy", tier: "complex", maxTokens: 700 },
@@ -23,8 +23,8 @@ export const TASKS = {
   amendment_summary: { label: "Amendment: summary", tier: "routine", maxTokens: 250 },
   amendment_implications: { label: "Amendment: substantive implications", tier: "complex", maxTokens: 600 },
   amendment_consistency: { label: "Amendment: consistency with related clauses", tier: "complex", maxTokens: 600 },
-  equivalence: { label: "Proposals that may be equivalent", tier: "complex", maxTokens: 200 },
-  conflict: { label: "Explaining conflicts between proposals", tier: "complex", maxTokens: 250 },
+  equivalence: { label: "Proposals that may be equivalent", tier: "complex", maxTokens: 500 },
+  conflict: { label: "Explaining conflicts between proposals", tier: "complex", maxTokens: 300 },
   materiality: { label: "Technical or substantive", tier: "complex", maxTokens: 150 },
   retrieval: { label: "Finding related proposals by meaning", tier: "routine", maxTokens: 0 },
   crisis_summary: { label: "Crisis: summarising a file of submissions", tier: "routine", maxTokens: 700 },

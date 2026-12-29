@@ -40,7 +40,7 @@ const blocksOf = (texts: string[]) => clauseBlocks(resolution(texts.map((t, i) =
 
 /** Answers every task with an empty, valid result unless told otherwise. */
 const EMPTY: Record<string, unknown> = {
-  doc_summary: { summary: "A summary.", category: "other", entities: [] },
+  doc_summary: { measures: [], category: "other", entities: [] },
   doc_checks: { flags: [] },
   doc_contradictions: { flags: [] },
   doc_redundancy: { flags: [] },
@@ -159,13 +159,13 @@ describe("long documents", () => {
     expect(pieces.map((p) => p.text).join("")).toBe(`1. ${text}`);
   });
 
-  it("summarises in pieces, then summarises the summaries", async () => {
+  it("summarises a long resolution from all of it, clause by clause", async () => {
     const model = scripted();
     const result = await run("doc_summary", { title: "Long", blocks: blocksOf(long) }, model.provider);
     expect(result.pieces).toBeGreaterThan(1);
-    expect(model.calls).toHaveLength(result.pieces! + 1);
-    expect(model.calls.at(-1)!.user).toContain('"parts"');
+    expect(model.calls).toHaveLength(result.pieces!);
     for (let i = 0; i < 40; i++) expect(model.calls.some((c) => c.user.includes(`end${i};`))).toBe(true);
+    expect(result.summary.split("\n")).toHaveLength(40);
     expect(model.calls.every((c) => c.model === "qwen3:1.7b")).toBe(true);
   });
 
