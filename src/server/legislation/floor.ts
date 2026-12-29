@@ -37,6 +37,16 @@ export function readDeliberation(db: Reader, sessionId: number | null): Delibera
   return parsed.success && parsed.data.sessionId === sessionId ? parsed.data : null;
 }
 
+/** The proposal last put before the committee, whatever the session. Used only to order the AI queue. */
+export function presentedAmendment(db: Reader): number | null {
+  const row = db.select().from(systemSettings).where(eq(systemSettings.key, KEY)).get();
+  try {
+    return Deliberation.safeParse(JSON.parse(row?.value ?? "null")).data?.amendmentId ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function writeDeliberation(db: Writer, value: Deliberation | null, now = new Date()) {
   const row = { value: JSON.stringify(value), updatedAt: now };
   db.insert(systemSettings).values({ key: KEY, ...row }).onConflictDoUpdate({ target: systemSettings.key, set: row }).run();

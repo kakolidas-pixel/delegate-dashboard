@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { z } from "zod";
 import { AiSettings, defaultSettings } from "@/lib/ai";
 import { captureTarget, type AmendmentSubmission } from "@/lib/amendment";
-import { isPrivateAddress, OllamaProvider } from "@/server/ai/ollama";
+import { isLoopbackAddress, OllamaProvider } from "@/server/ai/ollama";
 import { AiError, type AiProvider, type AnalysisRequest } from "@/server/ai/provider";
 import { health, kickAi, MAX_ATTEMPTS, MAX_WAIT_MS, probe, recoverJobs, resetConnection, runNext, type ProviderFactory } from "@/server/ai/queue";
 import { AiCommand, aiStatus, executeAi, suggestions } from "@/server/ai/service";
@@ -150,9 +150,9 @@ describe("settings and switches", () => {
     expect(jobs()[0]!.status).toBe("cancelled");
   });
 
-  it("accepts only private endpoints", () => {
-    for (const address of ["127.0.0.1", "10.1.2.3", "172.16.0.9", "192.168.1.20", "100.101.102.103", "::1", "fd00::5"]) expect(isPrivateAddress(address)).toBe(true);
-    for (const address of ["8.8.8.8", "172.32.0.1", "169.254.169.254", "100.128.0.1", "2606:4700::1111", "0.0.0.0", "nonsense"]) expect(isPrivateAddress(address)).toBe(false);
+  it("accepts only this machine as an endpoint", () => {
+    for (const address of ["127.0.0.1", "127.8.8.8", "::1"]) expect(isLoopbackAddress(address)).toBe(true);
+    for (const address of ["8.8.8.8", "10.1.2.3", "192.168.1.20", "100.101.102.103", "169.254.169.254", "fd00::5", "0.0.0.0", "nonsense"]) expect(isLoopbackAddress(address)).toBe(false);
     const endpoint = (value: string) => AiSettings.shape.endpoint.safeParse(value).success;
     expect(endpoint("http://127.0.0.1:11434")).toBe(true);
     for (const bad of ["ftp://127.0.0.1", "http://user:pw@127.0.0.1", "http://127.0.0.1/api", "127.0.0.1:11434", "http://127.0.0.1?x=1"]) expect(endpoint(bad)).toBe(false);
@@ -188,7 +188,7 @@ describe("queue", () => {
     const id = propose("ALD");
     ask(id);
     await drain(scripted().make);
-    configure({ languageModel: "another:1b" });
+    configure({ complexModel: "another:1b" });
     expect(suggestions(db, resolutionId).materiality).toHaveLength(0);
     expect(ask(id)).toBe("1 request queued.");
   });
@@ -296,7 +296,7 @@ describe("queue", () => {
           new Promise((_, reject) => r.signal!.addEventListener("abort", () => reject(new AiError((r.signal!.reason as Error).name === "TimeoutError" ? "timeout" : "cancelled", "late")))),
       ).make,
     );
-    expect(timeout).toHaveBeenCalledWith(120_000);
+    expect(timeout).toHaveBeenCalledWith(900_000);
     expect(jobs()[0]).toMatchObject({ status: "pending", errorCode: "timeout", attempts: 1 });
   });
 
@@ -423,7 +423,7 @@ const good: Handler = (path) => {
   if (path === "/api/embed") return { body: { embeddings: [[1, 0], [0, 1]] } };
   return { body: { message: { content: JSON.stringify(ANSWERS.materiality) }, done_reason: "stop" } };
 };
-const request = (signal?: AbortSignal) => ({ model: "qwen3:4b", system: "s", user: "u", schema: OUTPUTS.materiality, contextTokens: 4096, maxTokens: 100, signal });
+const request = (signal?: AbortSignal) => ({ model: "qwen3:4b", system: "s", user: "u", schema: OUTPUTS.materiality, contextTokens: 4096, maxTokens: 100, temperature: 0.1, threads: 4, keepAliveMinutes: 30, signal });
 
 describe("Ollama provider", () => {
   afterEach(stop);
@@ -438,7 +438,7 @@ describe("Ollama provider", () => {
     expect(await provider.testConnection()).toMatchObject({ ok: true, version: "0.0.test" });
     expect(await provider.listModels()).toEqual([{ name: "qwen3:4b", sizeBytes: 1 }]);
     expect((await provider.analyse(request())).suggestion).toBe("substantive");
-    expect(sent).toMatchObject({ think: false, stream: false, options: { num_ctx: 4096, num_predict: 100, temperature: 0 } });
+    expect(sent).toMatchObject({ think: false, stream: false, options: { num_ctx: 4096, num_predict: 100, temperature: 0.1, num_thread: 4 }, keep_alive: "30m" });
     expect(sent.format).toEqual(z.toJSONSchema(OUTPUTS.materiality));
     expect(sent).not.toHaveProperty("tools");
     expect(await provider.embed({ model: "nomic-embed-text", texts: ["a", "b"] })).toHaveLength(2);

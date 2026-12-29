@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.26.0 — Local AI on the server
+
+- Ollama now runs on the server itself. Only loopback addresses are accepted, and cloud models are refused. `CLAUDE.md` sections 2, 21 and 22 and `crisis.md` section 19 are revised.
+- Two models with task routing: `qwen3:1.7b` for routine work, `qwen3:4b` for harder questions.
+- New: resolution summary, extraction, gap and clarity checks, contradictions, redundancy, ambiguity and cross-document comparison; amendment summary, implications and related-clause check; crisis extraction. Rule checks of numbering, hierarchy and punctuation.
+- Long documents are read in clause-aware parts. One priority queue, with out-of-date requests dropped and unchanged parts reused.
+- **Removed:** drafting a simulated reply to a communiqué, and suggesting crisis consequences.
+- Optional escalation: a doubtful routine check of a resolution queues the deeper analysis for the complex model. Off by default.
+- Waiting requests show their place in the queue and a rough time.
+- Migration 0026. New file `deploy/ollama.override.conf`.
+- Not tried with a real model or on HAL. Not checked in a browser; the AI browser spec was updated but not run.
+
 ## 0.25.0 — Real setup and Windows
 
 - `npm run db:setup` creates the real committee: both agendas, your chairs and one display, with no invented delegations.

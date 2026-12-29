@@ -1,11 +1,11 @@
 /** The local model's answers, in pencil. No button here records, publishes or sends anything. */
-import { JOB_STATUS } from "@/lib/ai";
+import { JOB_STATUS, waitText } from "@/lib/ai";
 import type { ReactNode } from "react";
 import type { CrisisAnswer, CrisisSuggestions } from "@/server/crisis/assist";
 import { Button } from "../../ui";
 import type { CrisisKind } from "@/server/ai/crisis-tasks";
 
-export type Ask = (task: CrisisKind, target?: { caseId?: string; documentId?: string }) => void;
+export type Ask = (task: CrisisKind, target?: { caseId?: string }) => void;
 
 export function Pencil<K extends CrisisKind>({ answer, children }: { answer: CrisisAnswer<K>; children: (result: NonNullable<NonNullable<CrisisAnswer<K>>["result"]>) => ReactNode }) {
   if (!answer) return null;
@@ -19,7 +19,8 @@ export function Pencil<K extends CrisisKind>({ answer, children }: { answer: Cri
         </>
       ) : (
         <span>
-          Local model: {JOB_STATUS[answer.status].toLowerCase()}. {answer.error}
+          Local model: {JOB_STATUS[answer.status].toLowerCase()}. {answer.wait && `${waitText(answer.wait)}. `}
+          {answer.error}
         </span>
       )}
     </div>
@@ -30,9 +31,10 @@ export function CaseAssist({ ai, caseId, titleOf, ask }: { ai: CrisisSuggestions
   const offered = (
     [
       ["crisis_summary", "Summarise"],
+      ["crisis_extraction", "List actors and gaps"],
       ["crisis_contradiction", "Find contradictions"],
       ["crisis_continuity", "Check continuity"],
-      ["crisis_consequences", "Suggest consequences"],
+      
     ] as const
   ).filter(([task]) => ai.features[task]);
   if (!offered.length) return <p className="muted m-0">AI assistance for this file is switched off. It can be turned on in Settings.</p>;
@@ -56,6 +58,26 @@ export function CaseAssist({ ai, caseId, titleOf, ask }: { ai: CrisisSuggestions
                 <li key={i}>{p}</li>
               ))}
             </ul>
+          </>
+        )}
+      </Pencil>
+      <Pencil answer={ai.extraction}>
+        {(r) => (
+          <>
+            {(["actors", "places", "resources", "timing"] as const).map((k) => (
+              <p className="m-0" key={k}>
+                <b>{k[0]!.toUpperCase() + k.slice(1)}:</b> {r[k].length ? r[k].join("; ") : "none named"}
+              </p>
+            ))}
+            {r.unspecified.length > 0 && (
+              <ul className="m-0 pl-5">
+                {r.unspecified.map((u, i) => (
+                  <li key={i}>
+                    “{name(ai.extraction!.refs, u.n)}” does not say: {u.missing}
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
       </Pencil>
@@ -88,20 +110,6 @@ export function CaseAssist({ ai, caseId, titleOf, ask }: { ai: CrisisSuggestions
             <p className="m-0">No inconsistency with the record found.</p>
           )
         }
-      </Pencil>
-      <Pencil answer={ai.consequences}>
-        {(r) => (
-          <ul className="m-0 pl-5">
-            {r.suggestions.map((s, i) => (
-              <li key={i}>
-                <b>
-                  {s.domain}, {s.timing}:
-                </b>{" "}
-                {s.consequence} <span>({s.reason})</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </Pencil>
     </>
   );

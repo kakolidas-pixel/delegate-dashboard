@@ -5,14 +5,14 @@
 import type { z } from "zod";
 
 export type AiErrorKind =
-  /** The laptop could not be reached, or the connection dropped. Worth waiting for. */
+  /** Ollama could not be reached, or the connection dropped. Worth waiting for. */
   | "unreachable"
   | "timeout"
   | "cancelled"
   /** An answer that is not the shape asked for. */
   | "malformed"
   | "model_missing"
-  /** The configured address is not a private one. */
+  /** The configured address is not this machine. */
   | "endpoint"
   | "too_long"
   | "provider";
@@ -35,6 +35,9 @@ export type AnalysisRequest<T> = {
   schema: z.ZodType<T>;
   contextTokens: number;
   maxTokens: number;
+  temperature: number;
+  threads: number;
+  keepAliveMinutes: number;
   signal?: AbortSignal;
 };
 

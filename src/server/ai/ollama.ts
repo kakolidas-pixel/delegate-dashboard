@@ -1,29 +1,27 @@
 /**
- * Ollama over its HTTP API. The address must resolve only to this machine or a
- * private network, so committee text cannot be sent to a public service by a
- * mistyped setting.
+ * Ollama over its native HTTP API. The address must resolve only to this
+ * machine, so committee text cannot leave it through a mistyped setting.
  */
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import { z } from "zod";
 import { AiError, type AiProvider, type AnalysisRequest, type ModelInfo } from "./provider";
 
-const PRIVATE = new BlockList();
-PRIVATE.addSubnet("127.0.0.0", 8);
-PRIVATE.addSubnet("10.0.0.0", 8);
-PRIVATE.addSubnet("172.16.0.0", 12);
-PRIVATE.addSubnet("192.168.0.0", 16);
-/** Carrier-grade space, which Tailscale uses. */
-PRIVATE.addSubnet("100.64.0.0", 10);
-PRIVATE.addAddress("::1", "ipv6");
-PRIVATE.addSubnet("fc00::", 7, "ipv6");
+const LOOPBACK = new BlockList();
+LOOPBACK.addSubnet("127.0.0.0", 8);
+LOOPBACK.addAddress("::1", "ipv6");
 
-export const isPrivateAddress = (address: string) => {
+export const isLoopbackAddress = (address: string) => {
   const family = isIP(address);
-  return !!family && PRIVATE.check(address, family === 6 ? "ipv6" : "ipv4");
+  return !!family && LOOPBACK.check(address, family === 6 ? "ipv6" : "ipv4");
+};
+/** By name only, for reading a stored setting. Requests are checked against the resolved address. */
+export const isLoopbackHost = (host: string) => {
+  const bare = host.replace(/^\[|\]$/g, "");
+  return bare === "localhost" || isLoopbackAddress(bare);
 };
 
-async function requirePrivate(endpoint: string) {
+async function requireLocal(endpoint: string) {
   const host = new URL(endpoint).hostname.replace(/^\[|\]$/g, "");
   let addresses: string[];
   if (isIP(host)) addresses = [host];
@@ -34,8 +32,8 @@ async function requirePrivate(endpoint: string) {
       throw new AiError("unreachable", `The name ${host} could not be found.`);
     }
   }
-  if (!addresses.length || !addresses.every(isPrivateAddress))
-    throw new AiError("endpoint", `${host} is not a private address. Use the SSH tunnel or a private network.`);
+  if (!addresses.length || !addresses.every(isLoopbackAddress))
+    throw new AiError("endpoint", `${host} is not this machine. Use http://127.0.0.1:11434.`);
 }
 
 const Version = z.object({ version: z.string() });
@@ -50,7 +48,7 @@ export class OllamaProvider implements AiProvider {
   constructor(private readonly endpoint: string) {}
 
   private async call<T>(path: string, shape: z.ZodType<T>, body?: unknown, signal?: AbortSignal): Promise<T> {
-    await requirePrivate(this.endpoint);
+    await requireLocal(this.endpoint);
     let response: Response;
     let text: string;
     try {
@@ -70,9 +68,9 @@ export class OllamaProvider implements AiProvider {
         const timedOut = reason instanceof Error && reason.name === "TimeoutError";
         throw new AiError(timedOut ? "timeout" : "cancelled", timedOut ? "The model did not answer in time." : "Stopped.");
       }
-      throw new AiError("unreachable", "The AI laptop could not be reached.");
+      throw new AiError("unreachable", "Ollama could not be reached on this machine.");
     }
-    if (response.status === 404 && /model/i.test(text)) throw new AiError("model_missing", "That model is not installed on the AI laptop.");
+    if (response.status === 404 && /model/i.test(text)) throw new AiError("model_missing", "That model is not installed in Ollama.");
     if (!response.ok) throw new AiError("provider", `Ollama answered ${response.status}.`);
     if (text.length > REPLY_LIMIT) throw new AiError("malformed", "The reply was far too large.");
     try {
@@ -97,7 +95,7 @@ export class OllamaProvider implements AiProvider {
     return models.map((m) => ({ name: m.name, sizeBytes: m.size ?? null }));
   }
 
-  async analyse<T>({ model, system, user, schema, contextTokens, maxTokens, signal }: AnalysisRequest<T>): Promise<T> {
+  async analyse<T>({ model, system, user, schema, contextTokens, maxTokens, temperature, threads, keepAliveMinutes, signal }: AnalysisRequest<T>): Promise<T> {
     const reply = await this.call(
       "/api/chat",
       Chat,
@@ -108,11 +106,11 @@ export class OllamaProvider implements AiProvider {
           { role: "user", content: user },
         ],
         stream: false,
-        // Routine classification: no extended reasoning.
+        // No extended reasoning. Set here, not by a marker in the prompt.
         think: false,
         format: z.toJSONSchema(schema),
-        options: { temperature: 0, seed: 1, num_ctx: contextTokens, num_predict: maxTokens },
-        keep_alive: "10m",
+        options: { temperature, seed: 1, num_ctx: contextTokens, num_predict: maxTokens, num_thread: threads },
+        keep_alive: `${keepAliveMinutes}m`,
       },
       signal,
     );

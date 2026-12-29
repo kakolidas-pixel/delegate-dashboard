@@ -377,6 +377,14 @@ export const aiJob = sqliteTable(
     documentId: integer("document_id").references(() => document.id),
     /** A crisis case or submission. Null otherwise. */
     crisisRef: text("crisis_ref"),
+    /** The proposal asked about, so that the one before the committee goes first. */
+    amendmentId: integer("amendment_id"),
+    /** Lower is sooner. */
+    priority: integer("priority").notNull().default(2),
+    /** JSON saying what to rebuild the request from, to tell whether the source has changed. */
+    ref: text("ref"),
+    /** "2 of 5" while a long document is being read in pieces. */
+    progress: text("progress"),
     /** What the request is about, in the Board's words. */
     subject: text("subject").notNull(),
     input: text("input").notNull(),
@@ -399,3 +407,14 @@ export const aiJob = sqliteTable(
     index("ai_job_key").on(t.cacheKey),
   ],
 );
+
+/**
+ * One answer to one request to the model, so that unchanged pieces of a long
+ * document are not read again. Keyed by the model, the settings and the exact
+ * text sent; disposable.
+ */
+export const aiCall = sqliteTable("ai_call", {
+  key: text("key").primaryKey(),
+  result: text("result").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});

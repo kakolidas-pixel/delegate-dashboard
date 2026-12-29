@@ -81,22 +81,18 @@ Phone ─ POST /api/delegate/ballot┘            (server/voting/record.ts; rule
 ## Local AI
 
 ```
-Board asks ─▶ /api/eb/ai ─▶ input built from the record ─▶ ai_job (pending)
-                                                            │ one at a time, never awaited by a request
-                                                            ▼
-                                     AiProvider (Ollama) ── SSH tunnel ──▶ laptop
-                                                            │ Zod, strict
-                                                            ▼
-                                     ai_job.result ─▶ shown in pencil while the input is unchanged
+Board asks, or the 10 s sweep ─▶ input built from the record ─▶ ai_job (priority queue)
+                                                                  │ one at a time
+                                     checked answer ◀── Ollama on 127.0.0.1:11434
 ```
 
-- `src/server/ai/`: `provider.ts` (interface), `ollama.ts`, `tasks.ts` (prompts and answer shapes), `queue.ts`, `service.ts` (commands and views), `settings.ts`.
-- Nothing in `src/server/ai/` writes to documents, amendments or proceedings. Requests go only into `ai_job` and the audit history.
-- A job's key hashes the task, prompt version, models and input. A unique index allows one live job per key.
-- Delegate text is sent as JSON inside a data block, with angle brackets escaped. The real protection is that a reply can only fill fixed fields, which nothing acts on.
-- The endpoint is checked at each call: every address it resolves to must be private. The check and the connection look the name up separately, so a hostile DNS server could differ between them; prefer the tunnel or a literal address.
-- Routes are under `/api/eb/`, which the public listener refuses. Settings are one `system_settings` row; unreadable means suspended.
-- Set-up: [AI.md](AI.md).
+- `src/lib/ai.ts`: task registry, routing and settings.
+- `src/server/ai/`: `provider.ts` (interface), `ollama.ts`, `prompts.ts`, `tasks.ts` (answer shapes, reading in parts), `documents.ts` (resolution and amendment requests, automatic analysis, staleness), `queue.ts`, `service.ts`, `settings.ts`.
+- `lib/resolution/checks.ts` and `segment.ts`: rule checks and clause-aware segmentation.
+- Nothing in `src/server/ai/` writes to documents, amendments or proceedings. It writes `ai_job`, `ai_call` and audit entries for requests a person made.
+- The endpoint is checked at each call: every address it resolves to must be loopback.
+- The sweep runs on the server's thread. In a test with 150 open amendments on a development Mac the first pass took about 150 ms and unchanged passes under 1 ms; it has not been measured on HAL.
+- Set-up, queue and caching: [AI.md](AI.md).
 
 ## Chamber Display
 
@@ -248,10 +244,10 @@ Please confirm or correct them.
 
 Please confirm or correct them.
 
-- **Nothing is analysed by itself.** Delegates' submissions go to the laptop only when a member asks.
+- Once their features are on, open amendments and resolutions are summarised and checked by the local model without being asked (a switch in Settings). Text never leaves the server.
 - **Technical or substantive** from the model is a suggestion only. The Board's own ruling is recorded separately.
 - **Identical** proposals (same target, operation and wording) are marked without using the model.
-- An absent laptop is waited for up to 2 hours.
+- An unreachable Ollama is waited for up to 2 hours.
 
 ## Interpretations made in Phase 07
 

@@ -6,7 +6,7 @@ import type { AdjudicationDesk, CaseView, SubmissionView } from "@/server/crisis
 import type { CrisisSuggestions } from "@/server/crisis/assist";
 import { Button, Notice } from "../../ui";
 import { RichView, Signatures, when } from "../documents/parts";
-import { CaseAssist, Pencil, type Ask } from "./Assist";
+import { CaseAssist, type Ask } from "./Assist";
 import { ChangeSet } from "./ChangeSet";
 
 export type Desk = AdjudicationDesk & { ai: CrisisSuggestions };
@@ -100,7 +100,7 @@ export function CaseFile({ file, desk, run, ask, onEditing }: { file: CaseView; 
         <ul className="records">
           {submissions.map((s) => (
             <li key={s.id}>
-              <Filed entry={s} file={file} desk={desk} run={run} ask={ask} />
+              <Filed entry={s} file={file} desk={desk} run={run} />
             </li>
           ))}
           {!submissions.length && <li className="muted">The file is empty. Add submissions from the list.</li>}
@@ -290,14 +290,13 @@ export function CaseFile({ file, desk, run, ask, onEditing }: { file: CaseView; 
   );
 }
 
-function Filed({ entry, file, desk, run, ask }: { entry: CaseView["documents"][number] & { submission: SubmissionView }; file: CaseView; desk: Desk; run: Run; ask: Ask }) {
+function Filed({ entry, file, desk, run }: { entry: CaseView["documents"][number] & { submission: SubmissionView }; file: CaseView; desk: Desk; run: Run }) {
   const { view, links, clarifications } = entry.submission;
   const version = view.versions.find((v) => v.number === view.submittedVersion)!;
   const [question, setQuestion] = useState("");
   const [relation, setRelation] = useState<LinkRelation>("conflicts");
   const [other, setOther] = useState("");
   const [why, setWhy] = useState("");
-  const reply = desk.ai.responses[view.id];
 
   return (
     <details>
@@ -409,22 +408,6 @@ function Filed({ entry, file, desk, run, ask }: { entry: CaseView["documents"][n
           </form>
         )}
 
-        {view.type === "communique" && desk.ai.features.crisis_response && !entry.withdrawn && (
-          <>
-            <Button variant="quiet" disabled={desk.ai.suspended} onClick={() => ask("crisis_response", { documentId: view.id })}>
-              Draft a simulated reply
-            </Button>
-            <Pencil answer={reply ?? null}>
-              {(r) => (
-                <>
-                  <p className="world-body">{r.reply}</p>
-                  <p className="m-0">Check: {r.caution}</p>
-                  <p className="m-0">Nothing is sent. To reply, write it yourself on the Submissions page.</p>
-                </>
-              )}
-            </Pencil>
-          </>
-        )}
         <Button variant="quiet" onClick={() => void run({ type: "case.remove", caseId: file.id, expectedRevision: file.revision, documentId: view.id })}>
           Take out of this file
         </Button>

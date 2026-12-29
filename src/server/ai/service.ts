@@ -5,8 +5,7 @@
  */
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { AI_FEATURE_KEYS, AiSettings, type AiFeature, type JobStatus } from "../../lib/ai";
-import { describe } from "../../lib/amendment";
+import { AI_FEATURE_KEYS, AiSettings, routeOf, TASKS, type AiFeature, type JobStatus, type Wait } from "../../lib/ai";
 import { analyse, identical, type Proposal } from "../../lib/legislation/analysis";
 import { walk } from "../../lib/resolution/tree";
 import { askCrisis } from "../crisis/assist";
@@ -17,10 +16,12 @@ import { aiJob, amendment, document } from "../db/schema";
 import { changeOf, isStale, listOf, verified, type AmendmentRow } from "../portal/amendments";
 import type { Actor } from "../proceedings";
 import { CRISIS_KINDS } from "./crisis-tasks";
+import { AMENDMENT_TASKS, analysisOf, askAnalysis, DOCUMENT_TASKS, sideOf, type Ref } from "./documents";
 import { AiRefusal, enqueue, requireFeature } from "./enqueue";
+import { queueWaits } from "./estimate";
 import { cancelJobs, abortRunning, health, heldUntil, MAX_ATTEMPTS, resetConnection } from "./queue";
 import { readAiSettings, writeAiSettings } from "./settings";
-import { cacheKey, type Inputs, type Side, type Stored } from "./tasks";
+import { cacheKey, type Inputs, type Stored } from "./tasks";
 
 export { AiRefusal };
 
@@ -39,6 +40,8 @@ export const AiCommand = z.discriminatedUnion("type", [
   z.object({ type: z.literal("analyse.compare"), documentId: id }),
   z.object({ type: z.literal("analyse.related"), documentId: id }),
   z.object({ type: z.literal("analyse.materiality"), amendmentId: id }),
+  z.object({ type: z.literal("analyse.document"), documentId: id, task: z.enum(DOCUMENT_TASKS), otherDocumentId: id.optional() }),
+  z.object({ type: z.literal("analyse.amendment"), amendmentId: id, task: z.enum(AMENDMENT_TASKS) }),
   z.object({ type: z.literal("analyse.crisis"), task: z.enum(CRISIS_KINDS), caseId: z.uuid().optional(), documentId: z.uuid().optional() }),
 ]);
 export type AiCommand = z.output<typeof AiCommand>;
@@ -58,17 +61,10 @@ function structureInputs(db: Reader, documentId: number): Inputs["structure"][] 
   const lines = doubts.map((w, i) => ({ n: i + 1, page: w.page ?? null, note: short(w.message, 300) }));
   return Array.from({ length: Math.ceil(lines.length / LINES_PER_REQUEST) }, (_, i) => ({
     title: content.title,
-    outline: outline.slice(0, 60),
+    outline: outline.length > 60 ? [...outline.slice(0, 60), `(${outline.length - 60} further clauses not listed)`] : outline,
     lines: lines.slice(i * LINES_PER_REQUEST, (i + 1) * LINES_PER_REQUEST),
   }));
 }
-
-const sideOf = (a: AmendmentRow): Side => ({
-  operation: a.operation,
-  target: describe(a),
-  original: a.originalText,
-  proposed: changeOf(a).proposedText,
-});
 
 /** Proposals still open to the committee whose quoted words are unchanged. */
 function openProposals(db: Reader, documentId: number) {
@@ -168,7 +164,10 @@ export function executeAi(db: Db, actor: Actor, command: Exclude<AiCommand, { ty
     case "retry": {
       const job = db.select().from(aiJob).where(eq(aiJob.id, command.jobId)).get();
       if (!job || (job.status !== "failed" && job.status !== "cancelled")) throw new AiRefusal("Only a failed or cancelled request can be tried again.", 409);
+      if (!(job.kind in TASKS)) throw new AiRefusal("This question is no longer asked.", 409);
       requireFeature(db, job.kind);
+      // Built again from the record, so a retry is about the text as it is now.
+      if (job.ref) return queued(askAnalysis(db, actor, JSON.parse(job.ref) as Ref, now));
       const target = job.documentId === null ? { crisisRef: job.crisisRef! } : { documentId: job.documentId };
       return queued(enqueue(db, actor, job.kind, target, job.subject, JSON.parse(job.input) as Inputs[AiFeature], now));
     }
@@ -186,7 +185,21 @@ export function executeAi(db: Db, actor: Actor, command: Exclude<AiCommand, { ty
       const doc = row && verified(db, row.documentId);
       if (!row || !doc) throw new AiRefusal("That amendment does not exist.", 404);
       if (isStale(row, doc)) throw new AiRefusal("The wording it refers to has changed.", 409);
-      return queued(enqueue(db, actor, "materiality", { documentId: row.documentId }, `${doc.reference} amendment ${row.number}`, { amendment: sideOf(row) }, now));
+      return queued(enqueue(db, actor, "materiality", { documentId: row.documentId }, `${doc.reference} amendment ${row.number}`, { amendment: sideOf(row) }, now, { amendmentId: row.id }));
+    }
+    case "analyse.document": {
+      requireFeature(db, command.task);
+      if (command.task === "doc_crossref" && !command.otherDocumentId) throw new AiRefusal("Choose the document to compare with.");
+      const ref: Ref = { kind: command.task, documentId: command.documentId, ...(command.task === "doc_crossref" ? { otherDocumentId: command.otherDocumentId } : {}) };
+      return queued(askAnalysis(db, actor, ref, now));
+    }
+    case "analyse.amendment": {
+      requireFeature(db, command.task);
+      const row = db.select().from(amendment).where(eq(amendment.id, command.amendmentId)).get();
+      if (!row) throw new AiRefusal("That amendment does not exist.", 404);
+      // Materiality keeps its own stored form, shown beside the classification.
+      if (command.task === "materiality") return executeAi(db, actor, { type: "analyse.materiality", amendmentId: row.id }, now);
+      return queued(askAnalysis(db, actor, { kind: command.task, documentId: row.documentId, amendmentId: row.id }, now));
     }
     case "analyse.related": {
       requireFeature(db, "retrieval");
@@ -215,23 +228,25 @@ export function executeAi(db: Db, actor: Actor, command: Exclude<AiCommand, { ty
 
 // ---- Reading ----
 
-export type Suggestion<K extends AiFeature = AiFeature> = { jobId: number; status: JobStatus; error: string | null; result: Stored<K> | null };
+export type Suggestion<K extends AiFeature = AiFeature> = { jobId: number; status: JobStatus; error: string | null; wait: Wait | null; result: Stored<K> | null };
 
 /** Every answer about one resolution that still matches its present text. */
 export function suggestions(db: Db, documentId: number) {
   return db.transaction((tx) => {
     const settings = readAiSettings(tx);
     const jobs = tx.select().from(aiJob).where(eq(aiJob.documentId, documentId)).orderBy(desc(aiJob.id)).all();
+    const waits = queueWaits(tx);
     const latest = <K extends AiFeature>(kind: K, input: Inputs[K]): Suggestion<K> | null => {
       const key = cacheKey(kind, input, settings);
       const job = jobs.find((j) => j.cacheKey === key);
-      return job ? { jobId: job.id, status: job.status, error: job.error, result: job.result ? (JSON.parse(job.result) as Stored<K>) : null } : null;
+      return job ? { jobId: job.id, status: job.status, error: job.error, wait: waits.get(job.id) ?? null, result: job.result ? (JSON.parse(job.result) as Stored<K>) : null } : null;
     };
     const open = openProposals(tx, documentId);
     const related = retrievalFor(tx, documentId);
     return {
       features: settings.features,
       suspended: settings.suspended,
+      analysis: analysisOf(tx, documentId),
       structure: structureInputs(tx, documentId).map((input) => ({ lines: input.lines, answer: latest("structure", input) })),
       materiality: (open?.rows ?? []).flatMap((a) => {
         const answer = latest("materiality", { amendment: sideOf(a) });
@@ -261,6 +276,7 @@ export function aiStatus(db: Db) {
   return db.transaction((tx) => {
     const tally = new Map(tx.select({ status: aiJob.status, n: count() }).from(aiJob).groupBy(aiJob.status).all().map((r) => [r.status, r.n]));
     const jobs = tx.select().from(aiJob).orderBy(desc(aiJob.id)).limit(40).all();
+    const waits = queueWaits(tx);
     return {
       settings: readAiSettings(tx),
       health: health(),
@@ -272,6 +288,10 @@ export function aiStatus(db: Db) {
         status: j.status,
         subject: j.subject,
         model: j.model,
+        priority: j.priority,
+        tier: j.kind in TASKS ? routeOf(readAiSettings(tx), j.kind).tier : null,
+        progress: j.progress,
+        wait: waits.get(j.id) ?? null,
         attempts: j.attempts,
         maxAttempts: MAX_ATTEMPTS,
         error: j.status === "completed" ? null : j.error,

@@ -23,7 +23,7 @@ Do not hardcode a particular storyline, country allocation, military inventory, 
 Preserve the technical architecture established in CLAUDE.md.
 
 * Ubuntu laptop hosts the application, SQLite database, local assets and authoritative world state.
-* Personal laptop operates the EB interface and Ollama.
+* Ollama runs on the server itself (HAL), on 127.0.0.1. The personal laptop operates the EB interface in a browser.
 * Delegates access the platform through authenticated browser sessions.
 * Public access uses the existing secure tunnelling architecture.
 * The projector uses an independent browser client.
@@ -294,18 +294,19 @@ Rejected or withdrawn submissions must not automatically produce substantive wor
 
 ## 19. AI integration
 
-Use the existing distributed Ollama architecture.
+Use the existing Ollama provider and queue, with Ollama on the server itself.
 
 AI may assist with:
 
 * Summarisation.
+* Entity and information extraction, including what is left unspecified.
 * Document grouping.
 * Contradiction identification.
 * Narrative continuity.
-* Fictional external-actor responses.
-* Intelligence report drafting.
-* Suggested fictional consequences.
-* Publication preparation.
+
+AI must not draft crisis updates, news articles or replies, suggest or adjudicate the outcome of a directive, or modify crisis state.
+
+(Revised 2026-12-29. The earlier list also allowed fictional external-actor responses, intelligence report drafting, suggested consequences and publication preparation.)
 
 AI must remain advisory.
 

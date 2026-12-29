@@ -2,7 +2,7 @@
 
 Committee administration and parliamentary proceedings for CISMUN XIII, Disarmament and International Security Committee. The specification is [CLAUDE.md](CLAUDE.md); the visual source of truth is [design-system/DESIGN.md](design-system/DESIGN.md).
 
-**Status: Phase 08 (formal debate and voting).** The procedural engine, Delegation Register, Chamber Display, Production console, Document Registry, Delegate Portal, Amendment Ledger, formal debate on a resolution and voting (physical, digital and consensus) work, with optional suggestions from a model on the personal laptop (not yet tried with a real model). Not built: chits. Unbuilt screens say so.
+**Status: Phase 08 (formal debate and voting).** The procedural engine, Delegation Register, Chamber Display, Production console, Document Registry, Delegate Portal, Amendment Ledger, formal debate on a resolution and voting (physical, digital and consensus) work, with optional analysis by local models on the server (not yet tried with a real model). Not built: chits. Unbuilt screens say so.
 
 ## Requirements
 
@@ -166,7 +166,7 @@ Then **Confirm the result**. Nothing takes effect before that. **Cancel the vote
 
 ## Local AI (optional)
 
-Suggestions from a model running on the personal laptop: doubtful lines in a draft, which proposals may be related, whether two are equivalent or conflict, and whether an amendment is technical or substantive. Everything is off until switched on in **Settings → Local AI**, and nothing depends on it. **Suspend AI now** stops it at once. Set-up, the SSH tunnel and the benchmark are in [docs/AI.md](docs/AI.md).
+Ollama on the same server summarises resolutions, amendments and crisis files and points out possible gaps, contradictions and redundancy. Rules (numbering, thresholds, differences) are decided without a model. Everything is off until switched on in **Settings → Local AI**, all answers are advisory and Board-only, and nothing depends on it. **Suspend AI now** stops it at once. Set-up, routing, queue and benchmark: [docs/AI.md](docs/AI.md).
 
 ## The Chamber Display
 
@@ -266,7 +266,7 @@ After upgrading run `npm run db:migrate` (back up first).
 4. Start a change set, add consequences, check **Show the world as**, then publish. Until then nothing changes.
 5. To tell the authors and joint signatories what was decided, use **Release the outcome**. They get the outcome, progress and your message, never the account or notes. It cannot be taken back.
 
-Both chairs may work at once. The page shows who else is in a file; a change saved over the other's newer one is refused. AI buttons appear only for features switched on in **Settings → Local AI**. Everything works with the laptop off.
+Both chairs may work at once. The page shows who else is in a file; a change saved over the other's newer one is refused. AI buttons appear only for features switched on in **Settings → Local AI**. Everything works with Ollama stopped.
 
 After upgrading run `npm run db:migrate` (back up first).
 

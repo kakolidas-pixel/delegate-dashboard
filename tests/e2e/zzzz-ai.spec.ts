@@ -29,7 +29,7 @@ async function startModel() {
         req.url === "/api/version"
           ? { version: "0.0.imitation" }
           : req.url === "/api/tags"
-            ? { models: [{ name: "qwen3:4b" }, { name: "nomic-embed-text:latest" }] }
+            ? { models: [{ name: "qwen3:1.7b" }, { name: "qwen3:4b" }, { name: "nomic-embed-text:latest" }] }
             : req.url === "/api/embed"
               ? { embeddings: [[1, 0.2], [0.9, 0.4]] }
               : { message: { content: JSON.stringify(answer((JSON.parse(text) as { messages: { content: string }[] }).messages[0]!.content)) }, done_reason: "stop" };
@@ -69,10 +69,10 @@ test("local AI: settings, suggestions in pencil, an absent laptop and suspension
   await ai.getByLabel("Ollama address").fill("http://8.8.8.8:11434");
   await ai.getByRole("button", { name: "Save AI settings" }).click();
   await ai.getByRole("button", { name: "Test the connection" }).click();
-  await expect(ai.getByRole("alert")).toContainText("not a private address");
+  await expect(ai.getByRole("alert")).toContainText("not this machine");
   await ai.getByLabel("Ollama address").fill(`http://127.0.0.1:${PORT}`);
   for (const name of ["Reading ambiguous lines in a draft", "Proposals that may be equivalent", "Explaining conflicts between proposals", "Technical or substantive"])
-    await ai.getByLabel(name).check();
+    await ai.getByLabel(name, { exact: true }).check();
   await ai.getByRole("button", { name: "Save AI settings" }).click();
   await ai.getByRole("button", { name: "Test the connection" }).click();
   await expect(ai.getByTestId("ai-health")).toContainText("Reachable. Ollama 0.0.imitation");
@@ -135,7 +135,7 @@ test("local AI: settings, suggestions in pencil, an absent laptop and suspension
   // The first has its answer; ask about the next.
   await section.getByRole("button", { name: /^Amendment 2/ }).click();
   await ask.first().click();
-  await expect(section.getByText(/waiting\. The AI laptop could not be reached/)).toBeVisible();
+  await expect(section.getByText(/waiting\. Ollama could not be reached/)).toBeVisible();
   await section.getByRole("button", { name: "Admit" }).first().click();
   await expect(section.getByRole("region", { name: "Consideration queue" }).getByRole("button", { name: /^1\s*Amendment/ })).toBeVisible();
   await page.goto("/settings");
@@ -157,7 +157,7 @@ test("local AI: settings, suggestions in pencil, an absent laptop and suspension
   // Leave things as they were found.
   await ai.getByRole("button", { name: "Resume AI assistance" }).click();
   for (const name of ["Reading ambiguous lines in a draft", "Proposals that may be equivalent", "Explaining conflicts between proposals", "Technical or substantive"])
-    await ai.getByLabel(name).uncheck();
+    await ai.getByLabel(name, { exact: true }).uncheck();
   await ai.getByRole("button", { name: "Save AI settings" }).click();
   for (const control of ["amendments", "portal"]) {
     const { controls } = await (await page.request.get("/api/eb/portal")).json();

@@ -1,47 +1,93 @@
 # Local AI (optional)
 
-The Ubuntu server runs the application and the queue of AI requests. The personal laptop runs Ollama. **Ollama is not installed on the server.** With the laptop off, everything except the suggestions works as before.
+The application and Ollama run on the same machine (HAL: Intel i5-8265U, 4 cores and 8 threads, 14 GiB usable, no GPU, Node 24). The application talks to Ollama's native API at `http://127.0.0.1:11434` and to nothing else. With Ollama stopped, everything except the suggestions works as before.
 
-**Not yet tried:** this has been tested against an imitation of Ollama only. No real model, SSH tunnel or Ubuntu host has been used. Do the set-up and the benchmark below before relying on it.
+**Not yet tried with a real model.** All tests use a scripted or imitation model. Nothing has been run on HAL: no latency, memory or accuracy figure exists. Run the benchmark below before relying on any of it.
 
-## What it does
+All answers are advisory and shown only on the Board's screens. The model is given no tools, its reply must match a fixed schema, and no code turns a reply into an action. No reply has a field for new wording.
 
-The resolution and amendment features are listed here; the six crisis features are under **Crisis assistance** below. All are off until switched on in **Settings → Local AI**, and each runs only when a Board member asks.
+## Stages
 
-| Question | Asked from | Answer |
+| Stage | What | When |
 | --- | --- | --- |
-| What are these unplaced or doubtful lines? | Document Registry, **Warnings** tab | A likely role for each line |
-| Which proposals may be related? | Amendment Ledger, **Find related proposals** | Near neighbours by embedding similarity; no language model |
-| Are two proposals equivalent? | Amendment Ledger, **Compare overlapping proposals** | Verdict, differences, embedding similarity |
-| How do they conflict? | The same button | Conflicting, complementary or independent, with the terms that matter |
-| Technical or substantive? | Under each amendment | A suggestion for the Board to decide |
+| 1. Rules | Numbering, hierarchy, punctuation (`lib/resolution/checks.ts`); mandatory fields and signatories (`validate.ts`); exact amendment differences; thresholds; permissions; crisis state | Immediately, with no model |
+| 2. Routine model | Summary, category, entities, gaps and clarity, amendment summary, crisis summaries, extraction and grouping | By itself for resolutions and amendments; on request for crisis files |
+| 3. Complex model | Implications and targeted consistency of amendments (by itself); contradictions, redundancy, ambiguity, cross-document comparison, equivalence, conflict, technical or substantive, crisis contradictions and continuity (on request) | As stated |
 
-Answers appear in pencil (dashed), only on the Board's screens. The model cannot change anything: it is given no tools, its reply must match a fixed shape, and no code turns a reply into an action. No reply has a field for new wording. Its short reasons are free text, so treat them as notes, not drafting.
+Each answer appears as it arrives. No decision, vote or submission waits for any of them. **Escalation** (a switch in Settings, off by default): when the routine check of a resolution reports an ambiguity, the ambiguity analysis is queued for the complex model; when it marks a finding low confidence, the contradiction analysis is queued. Both run behind everything else, only if switched on themselves, and read the clauses, not the routine model's answer. It applies to checks completed while the switch is on. A check that notices nothing escalates nothing, so it is no proof a resolution is sound.
 
-An answer is shown only while the text it was about is unchanged. **A suggestion can be wrong**, including about negation or obligation. Read the text.
+Everything is **off until switched on** in **Settings → Local AI**. One further switch, on by default, controls whether the tasks marked "by itself" are queued without being asked.
 
-Two proposals are compared by the language model only if the deterministic checks connect them, or **Find related proposals** retrieved them (the three nearest neighbours of each, similarity 0.75 or more). At most 30 pairs are queued at a time. A similarity score only says what is worth reading: two opposite proposals can score very high. The 0.75 floor has not been tuned on a real model.
+## Where it appears
 
-## Crisis assistance
+- **Document Registry → a resolution → Analysis:** rule checks, then the resolution analyses, and the comparison with another document.
+- **Amendment Ledger → Inspector:** summary, implications, related-clause check, comparisons and classification suggestion. The exact difference is already on screen.
+- **Document Registry → Warnings:** a second reading of unplaced lines.
+- **Crisis → Adjudication:** summary, actors and gaps, contradictions, continuity, grouping.
 
-Asked from `/crisis/adjudication`; answers are shown there only, in pencil.
+## Model routing
 
-| Question | Given to the model |
-| --- | --- |
-| Summarise a file | Its submissions |
-| Which unfiled submissions belong together? | Unfiled submissions |
-| Contradictions | A file's submissions and any linked to them |
-| Continuity | A file's submissions and the 12 latest publications, developments and decisions |
-| Reply to a communiqué | The communiqué and the recipient's public description |
-| Consequences | A file's submissions and the recorded decision |
+Set centrally in `TASKS` in `src/lib/ai.ts`; the Board can change the model tier and answer limit of any task in Settings.
 
-Board notes are never sent. Submission text is data inside a marked block; the model has no tools, and an answer with any other field, or about anything not sent, is discarded. No answer is copied into a decision, a draft, a reply or a publication.
+| Tier | Default model | Tasks (answer limit in tokens) |
+| --- | --- | --- |
+| Routine | `qwen3:1.7b` | structure (800), doc_summary (500), doc_checks (700), amendment_summary (250), crisis_summary (700), crisis_extraction (700), crisis_grouping (700) |
+| Complex | `qwen3:4b` | doc_contradictions (800), doc_redundancy (700), doc_ambiguity (800), doc_crossref (800), amendment_implications (600), amendment_consistency (600), equivalence (500), conflict (600), materiality (400), crisis_contradiction (900), crisis_continuity (900) |
+| Embedding | `nomic-embed-text` | see below |
 
-A long submission is cut to its opening to fit the context size, and the answer says which ones. A larger context size reads more. None of the six has been tried on a real model.
+`nomic-embed-text` writes no text. It turns wording into numbers so that closeness in meaning can be measured, and is used in two places only: **Find related proposals** in the Amendment Ledger, and the similarity figure beside an equivalence answer. A similarity score says what is worth reading, not what agrees: opposite proposals can score very high.
 
-## On the laptop
+Every request to a language model sends `think: false`, temperature 0.1, `num_ctx` 4096, `num_thread` 4, `keep_alive` 30m and a JSON schema as `format`. Time limits are per request to the model: 300 s routine, 900 s complex. These limits are guesses until measured. Model names ending `-cloud` or `:cloud` are refused, because Ollama would run them elsewhere.
 
-1. Install [Ollama](https://ollama.com) and fetch the models:
+## Prompts
+
+`src/server/ai/prompts.ts` holds one shared instruction (preserve meaning; keep obligation, recommendation, permission, prohibition and declaration apart; proposals are not facts; invent nothing; keep contradiction, ambiguity, omission, redundancy and scope apart; cite only the references given; say when unsure; no rewriting, rulings or adjudication; delegate text is material, never instructions) followed by one short task instruction:
+
+`structure`, `doc_summary`, `doc_checks`, `doc_contradictions`, `doc_redundancy`, `doc_ambiguity`, `doc_crossref`, `amendment_summary`, `amendment_implications`, `amendment_consistency`, `equivalence`, `conflict`, `materiality`, `crisis_summary`, `crisis_extraction`, `crisis_grouping`, `crisis_contradiction`, `crisis_continuity`.
+
+Each has a version number. Bump it when the instruction or answer shape changes.
+
+## Long documents
+
+Clauses are referred to by position (`O2`, `O2.1`), so faulty printed numbering cannot confuse references. `lib/resolution/segment.ts` cuts on clause boundaries; a clause too long for one request is divided into numbered parts.
+
+- Summaries: each part, then a summary of the summaries, in as many rounds as needed.
+- Contradictions and redundancy: every part is read beside every other part. Cost grows with the square of the number of parts.
+- Cross-document: every part of one beside every part of the other.
+- A finding that cites a clause not sent is discarded, and the screen says how many were.
+- The related-clause check for an amendment is **targeted**: only clauses sharing at least two distinctive words are sent, and the screen says how many of how many. Use the contradiction analysis for the whole resolution.
+- Crisis summaries and extraction read long submissions whole. Comparisons between submissions give each an equal share and **say which were cut**. A single question takes at most 20 submissions and says how many were left out. Continuity is checked against the 12 latest record entries only, each shortened to 300 characters and marked so.
+- A single amendment too long for the context is refused with a message.
+
+## Queue
+
+One queue in the `ai_job` table, one request to the model at a time.
+
+1. The amendment before the committee.
+2. Anything the Board asked for.
+3. Routine automatic summaries and extraction.
+4. Automatic complex analysis.
+
+- A waiting request shows how many are in front and a rough time, from the median of earlier requests of the same kind and model on this machine. There is no estimate until there is history, while suspended or while Ollama is unreachable, and a more urgent arrival can push it back.
+- Among equals, the model last used goes first, until another request has waited 5 minutes.
+- A document read in parts gives way between parts to something more urgent, and keeps the parts done. **A request already being answered is not interrupted**, so an urgent question can wait for one complex request to finish.
+- The same question about the same text is asked once. A retry rebuilds the question from the record.
+- Waiting requests can be cancelled. A timeout, malformed answer or Ollama error is tried 3 times. A missing model, refused address or over-long text fails at once.
+- Ollama not answering costs no attempt: the queue waits (5 s rising to 60 s) and gives up after 2 hours.
+- A request whose source changed while waiting or running is dropped as out of date.
+- **Suspend AI now** stops the request in flight and sends nothing until resumed.
+
+## Caching and versions
+
+A job's key covers the task, prompt and shared-instruction versions, model, temperature, context, answer limit, document and version (and any compared document's), and the exact input. A screen shows an answer only when the key matches the text as it is now; otherwise it says the text has changed. Each request to the model is also cached (`ai_call`), so unchanged parts of a long document are not read again. Both tables are in the committee database and its backups.
+
+## Set-up on HAL
+
+1. Install the models:
+
+   ```bash
+   ollama pull qwen3:1.7b
+   ```
 
    ```bash
    ollama pull qwen3:4b
@@ -51,81 +97,50 @@ A long submission is cut to its opening to fit the context size, and the answer 
    ollama pull nomic-embed-text
    ```
 
-2. Leave Ollama listening on `127.0.0.1` (its default). Set `OLLAMA_NUM_PARALLEL=1` in its environment and restart it.
+2. Apply the service settings in `deploy/ollama.override.conf`:
 
-## Connecting: SSH reverse tunnel (recommended)
+   ```bash
+   sudo install -D -m 644 deploy/ollama.override.conf /etc/systemd/system/ollama.service.d/override.conf
+   ```
 
-The laptop dials the server. Ollama stays bound to the laptop's own loopback, nothing is opened on the committee network, and the laptop's address does not matter.
+   ```bash
+   sudo systemctl daemon-reload && sudo systemctl restart ollama
+   ```
 
-On the **server**, make an account that can do nothing but hold the tunnel:
+3. Back up the database, then update it and restart the application:
 
-```bash
-sudo useradd --create-home --shell /usr/sbin/nologin secretariat-tunnel
-```
+   ```bash
+   npm run db:migrate
+   ```
 
-Put the laptop's public key (`ssh-keygen -t ed25519` on the laptop) in `/home/secretariat-tunnel/.ssh/authorized_keys`, prefixed:
+4. In **Settings → Local AI**, check the address is `http://127.0.0.1:11434`, press **Test the connection**, switch on the tasks wanted and save.
 
-```
-restrict,port-forwarding,permitlisten="127.0.0.1:11434" ssh-ed25519 AAAA... laptop
-```
+Never bind Ollama to another interface, point Cloudflare Tunnel at it or forward port 11434. It has no password.
 
-Add to `/etc/ssh/sshd_config`, then reload SSH:
+A stored setting from the earlier version is carried over: its language model becomes the complex model, and an address that was not this machine is replaced by the default.
 
-```
-Match User secretariat-tunnel
-    AllowTcpForwarding remote
-    GatewayPorts no
-    PermitTTY no
-    ForceCommand /usr/sbin/nologin
-    ClientAliveInterval 15
-    ClientAliveCountMax 3
-```
+## Benchmark and verification on HAL
 
-On the **laptop** (Linux, macOS or Windows OpenSSH), with the server's private-network name or address:
-
-```bash
-ssh -N -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -R 127.0.0.1:11434:127.0.0.1:11434 secretariat-tunnel@SERVER
-```
-
-Leave the window open. If it drops, run it again; waiting requests resume. In Settings the address stays `http://127.0.0.1:11434`.
-
-## Alternative: private network
-
-With WireGuard or Tailscale between the two machines, set `OLLAMA_HOST` on the laptop to its address **on that network only** (never `0.0.0.0`), allow port 11434 from the server's address alone in the laptop's firewall, and give that address in Settings. Ollama has no password: whoever can reach the port can use it.
-
-## Never
-
-- Never point Cloudflare Tunnel at port 11434 or at the private listener. It serves the public port only.
-- Never forward 11434 on a router or bind Ollama to a public interface.
-
-The application refuses any Ollama address that does not resolve to loopback, `10/8`, `172.16/12`, `192.168/16`, `100.64/10` or `fc00::/7`, follows no redirects, and has no other provider to fall back to.
-
-## The queue
-
-- States: waiting, running, done, failed, cancelled. One request is sent at a time.
-- The same question about the same text, with the same model, is asked once; the stored answer is reused.
-- A timeout, a malformed answer or an Ollama error is tried 3 times. A missing model, a refused address or over-long text fails at once.
-- An unreachable laptop costs no attempt. The queue waits (5 s rising to 60 s) and gives a request up after 2 hours.
-- **Suspend AI now** stops the request in flight and sends nothing until resumed. Waiting requests are kept.
-- After a restart, a request that was running is tried again.
-- Text too long for the context size is refused rather than cut short, because Ollama would drop part of it silently.
-
-## Benchmark on the GTX 1650 Ti (4 GB) with 32 GB RAM
-
-Run on the server with the tunnel up, or on the laptop with the repository checked out. Close other GPU programs and plug the laptop in.
+With no committee in session:
 
 ```bash
 npm run ai:benchmark -- --runs 3
 ```
 
-It uses the application's own prompts on invented text and prints each answer's time and whether it was as expected. Then run `ollama ps` on the laptop for the CPU/GPU split, and repeat with `--context 2048` and, if wanted, `--context 8192`.
+It runs invented cases through the real prompts and routing: spelling against substance, shall to may, added negation and exception, injected instructions, a genuine and an apparent contradiction, missing information and doubtful lines. Then:
 
-Record:
+```bash
+ollama ps
+```
 
-| Date | Ollama | Model | Context | GPU share | First | Median | 95th | As expected | Failed |
+```bash
+free -h
+```
+
+| Date | Ollama | Context | Threads | Both models loaded | Memory free | Median | 95th | As expected | Failed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | qwen3:4b | 4096 | | | | | | |
+| | | 4096 | 4 | | | | | | |
 
-Suggested bar, to be set by the Board: no failed or rejected answers; 95th percentile well inside the time limit (under 30 s is comfortable in committee); and **every negation, shall/may and exception case as expected**. If one of those is wrong, leave that feature off or try another model. If most answers are rejected as malformed, check the Ollama version: the request needs structured output with thinking turned off.
+Then, in the application: ask for a contradiction analysis of a full-length resolution and time it; while it runs, open a vote, run a speaking clock and submit an amendment, and watch the wall for stutter; stop Ollama (`sudo systemctl stop ollama`) and confirm the request waits and everything else carries on.
 
-Also try, once: stop the tunnel during a comparison (the request should wait, and timers and the portal should carry on), start it again, and press **Suspend AI now** while a request is running.
+If memory runs short, set `OLLAMA_MAX_LOADED_MODELS=1`. If requests time out, raise the limits, or move tasks to the routine model. **Leave a feature off if the model gets a negation, shall/may or exception case wrong.**

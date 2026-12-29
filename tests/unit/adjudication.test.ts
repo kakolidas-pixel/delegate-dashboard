@@ -14,7 +14,6 @@ import { adjudicate, adjudicationDesk } from "@/server/crisis/adjudication";
 import { crisisSuggestions } from "@/server/crisis/assist";
 import { commitChangeset, createChangeset, putChange } from "@/server/crisis/changes";
 import { createDevScenario } from "@/server/crisis/dev-scenario";
-import { boardCommand } from "@/server/crisis/diplomacy";
 import { delegateCommand, delegateDesk, type Author } from "@/server/crisis/documents";
 import { activate, control } from "@/server/crisis/instance";
 import { markPresent, presentNow } from "@/server/crisis/presence";
@@ -251,7 +250,7 @@ function scripted(reply: (request: AnalysisRequest<unknown>) => unknown): { make
 }
 function enable() {
   const { revision, ...current } = readAiSettings(db);
-  const on = { crisis_summary: true, crisis_grouping: true, crisis_contradiction: true, crisis_continuity: true, crisis_response: true, crisis_consequences: true };
+  const on = { crisis_summary: true, crisis_grouping: true, crisis_contradiction: true, crisis_continuity: true, crisis_extraction: true };
   writeAiSettings(db, { ...current, features: { ...defaultSettings().features, ...on } }, revision + 1, new Date());
 }
 const ask = (task: string, target: { caseId?: string; documentId?: string } = {}) => executeAi(db, chair, AiCommand.parse({ type: "analyse.crisis", task, ...target }) as never);
@@ -340,32 +339,39 @@ describe("assistance", () => {
     expect(crisisSuggestions(db, id).summary).toBeNull();
   });
 
-  it("says when only the opening of a long submission was read", async () => {
+  it("reads a long submission whole, in pieces, to summarise it", async () => {
     enable();
-    const id = openFile([submit(a, "Long", { body: words("A long sentence of invented matter. ".repeat(500)) })]);
+    const body = `${"A long sentence of invented matter. ".repeat(500)}THE LAST WORDS`;
+    const id = openFile([submit(a, "Long", { body: words(body) })]);
     ask("crisis_summary", { caseId: id });
-    await drain(scripted(() => ({ summary: "Part.", points: [] })).make);
+    const { make, asked } = scripted(() => ({ summary: "Part.", points: [] }));
+    await drain(make);
     expect(statusOf()).toEqual(["completed"]);
-    expect(crisisSuggestions(db, id).summary!.cut).toEqual(["Long"]);
+    expect(asked.length).toBeGreaterThan(1);
+    expect(asked.some((r) => r.user.includes("THE LAST WORDS"))).toBe(true);
+    expect(crisisSuggestions(db, id).summary!.cut).toEqual([]);
   });
 
-  it("drafts a reply without sending it, and without the Board's note on the recipient", async () => {
+  it("says when only the opening of a long submission was compared", async () => {
     enable();
-    boardCommand(db, chair, instanceId, {
-      type: "record.save",
-      kind: "external_actor",
-      data: { name: "The Agency", category: "international_organisation", body: "Inspects things.", boardNote: "SECRET NOTE" },
-      disclosure: [{ audience: "all", delegations: [], level: "full" }],
-    });
-    const actor = db.select().from(crisisEntity).where(eq(crisisEntity.kind, "external_actor")).get()!;
-    const one = submit(a, "Request", { actorIds: [actor.id] }, "communique");
-    const id = openFile([one]);
-    ask("crisis_response", { documentId: one });
-    const { make, asked } = scripted(() => ({ reply: "We note your request.", caution: "Check the facts." }));
-    await drain(make);
-    expect(asked[0]!.user).toContain("The Agency");
-    expect(asked[0]!.user).not.toContain("SECRET NOTE");
-    expect(crisisSuggestions(db, id).responses[one]!.result).toMatchObject({ reply: "We note your request." });
-    expect(db.select().from(crisisResponse).all()).toEqual([]);
+    const id = openFile([submit(a, "Long", { body: words("A long sentence of invented matter. ".repeat(500)) }), submit(b, "Short")]);
+    ask("crisis_contradiction", { caseId: id });
+    await drain(scripted(() => ({ contradictions: [] })).make);
+    expect(crisisSuggestions(db, id).contradiction!.cut).toEqual(["Long"]);
+  });
+
+  it("lists what a submission leaves unspecified, and refuses an answer about one it was not sent", async () => {
+    enable();
+    const id = openFile([submit(a, "First")]);
+    const answer = { actors: ["Navy"], places: [], resources: [], timing: [], unspecified: [{ n: 9, missing: "when" }] };
+    ask("crisis_extraction", { caseId: id });
+    await runNext(db, scripted(() => answer).make);
+    expect(db.select().from(aiJob).get()).toMatchObject({ errorCode: "malformed", result: null });
+    await drain(scripted(() => ({ ...answer, unspecified: [{ n: 1, missing: "when" }] })).make, () => Date.now() + 60_000);
+    expect(crisisSuggestions(db, id).extraction!.result!.unspecified).toEqual([{ n: 1, missing: "when" }]);
+  });
+
+  it("no longer drafts replies or proposes consequences", () => {
+    for (const task of ["crisis_response", "crisis_consequences"]) expect(AiCommand.safeParse({ type: "analyse.crisis", task }).success).toBe(false);
   });
 });

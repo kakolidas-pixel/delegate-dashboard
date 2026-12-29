@@ -202,7 +202,7 @@ Limits:
 - **Working record and world are apart.** Files (`crisis_case`), their submissions, links, notes and clarifications (migrations `0019`, `0020`) are the Board's own and change nothing. A decision is an `adjudication` object, published through the ordinary draft path, so it has history and audit. It has no disclosure rule, so only the Board sees it.
 - **Consequences** are an ordinary changeset with basis `adjudication`. `applyChangeset` refuses one whose decision is `withdrawn` or `clarification_required`, from any screen. The editor is the World Editor's commands with one form over every kind.
 - **Concurrency** is optimistic. A file has a revision; drafts already had one; an object changed since it was drafted refuses publication. Drafts touching the same object are pointed out beforehand. Presence is held in memory and locks nothing. Locking was not used: a chair who walks away would hold up committee.
-- **AI** uses the existing queue. `ai_job.document_id` is now optional and `crisis_ref` names a file or submission. Code: `server/ai/crisis-tasks.ts`, `server/crisis/assist.ts`.
+- **AI** uses the existing queue. `ai_job.document_id` is now optional and `crisis_ref` names a file or submission. Code: `server/ai/crisis-tasks.ts`, `server/crisis/assist.ts`. Since 0.26.0 the model summarises, extracts, groups and compares only: drafting replies to communiqués and suggesting consequences were removed.
 
 Assumptions to confirm:
 

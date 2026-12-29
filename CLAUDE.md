@@ -22,9 +22,11 @@ Support independent records for each agenda and multiple committee sessions.
 
 ## 2. Hardware and deployment architecture
 
-The application operates across two primary laptops.
+The application and local AI inference run on one dedicated Ubuntu server.
 
-**Machine 01 — Ubuntu server:**
+(Revised 2026-12-29: Ollama moved from the personal laptop to the server.)
+
+**HAL — Ubuntu server** (Intel Core i5-8265U, 4 cores / 8 threads, 14 GiB usable RAM, no GPU, Node.js 24):
 
 - Hosts the production web application.
 - Hosts the authoritative SQLite database.
@@ -32,20 +34,14 @@ The application operates across two primary laptops.
 - Processes uploaded PDFs.
 - Maintains document storage and backups.
 - Manages asynchronous AI analysis jobs.
+- Runs Ollama for local AI inference on the CPU, reached at `http://127.0.0.1:11434`.
 - Hosts the public internet tunnel.
-- Remains operational independently of the personal laptop.
 
-**Machine 02 — Personal laptop:**
+**Personal laptop:**
 
-- NVIDIA GTX 1650 Ti.
-- 32 GB system RAM.
 - Runs the Executive Board console through a browser.
-- Runs Ollama for local AI inference.
 - Handles independent marking activities outside this application.
-
-The personal laptop must not host the authoritative committee database.
-
-The Ubuntu server communicates with the Ollama inference service over a secured private network connection.
+- Does not host the database or inference.
 
 The public display may operate through a Mac, iPad or another compatible browser connected to Apple TV through AirPlay, or through HDMI.
 
@@ -614,38 +610,29 @@ Do not mirror the EB console.
 
 ## 21. Local AI infrastructure
 
-Ollama runs on the personal laptop, not the Ubuntu server.
+(Revised 2026-12-29.)
 
-The Ubuntu server manages AI jobs and communicates with the personal laptop through a secured private connection.
+Ollama runs on the server itself. Use its native API on the loopback address only. No other computer, external API, paid service or cloud model.
 
-Provisional models:
+Default models, configurable:
 
-- Qwen3 4B for language analysis.
+- Qwen3 1.7B for routine work: summaries, categorisation, extraction, missing information, basic clarity and formatting.
+- Qwen3 4B for harder work: contradictions, cross-document consistency, amendment implications, conflicting clauses, redundancy, complex ambiguity.
 - nomic-embed-text for semantic embeddings.
 
-Model selection and endpoint configuration must remain adjustable.
+Use deterministic logic, not a model, for numbering and hierarchy, mandatory fields, formatting rules, exact differences, thresholds, permissions and crisis state.
 
-Use conservative context lengths and quantised models.
+Send `think: false`; temperature 0.1; context 4096; 4 CPU threads; keep-alive 30 minutes; one application inference job at a time; task-specific output limits; configurable timeouts.
 
-Disable extended reasoning for routine classification where supported.
-
-Limit concurrent language-model requests initially to one.
-
-Use asynchronous jobs, caching, timeouts, cancellation and bounded retries.
-
-Validate structured outputs through Zod.
+Use asynchronous prioritised jobs, caching, cancellation and bounded retries. Segment long documents by clause; never truncate silently. Validate structured outputs through Zod.
 
 Treat all uploaded documents and delegate text as untrusted data, never as model instructions.
 
-Model outputs must never directly execute procedural actions.
+The AI must not draft crisis updates or news articles, generate resolutions or amendments, adjudicate crisis directives, modify committee or crisis state, reject documents on semantic grounds, determine legality or make procedural rulings. Model outputs never execute procedural actions and are shown only in authorised EB interfaces.
 
 Do not expose Ollama through the public tunnel.
 
-Do not require external paid AI APIs.
-
-External AI providers remain optional and disabled by default.
-
-The committee application must remain fully operational when the AI laptop disconnects.
+The committee application must remain fully operational when Ollama is unavailable. See `docs/AI.md`.
 
 ---
 
@@ -653,7 +640,7 @@ The committee application must remain fully operational when the AI laptop disco
 
 The Ubuntu server is the authoritative host.
 
-Use a private network for EB access, display clients and AI inference.
+Use a private network for EB access and display clients. AI inference stays on the server.
 
 Use Cloudflare Tunnel provisionally for public delegate access.
 

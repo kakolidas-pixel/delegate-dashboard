@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { editTree, findClause, walk, type Edit } from "@/lib/resolution/tree";
 import { DOCUMENT_STATUS, type Box, type Resolution } from "@/lib/resolution/types";
 import type { DocumentCommand, DocumentDetail } from "@/server/documents/service";
+import { DocumentAnalysisPanel } from "../ai/Analysis";
 import { StructureReadings } from "../ai/Suggestions";
 import { Gavel } from "../Gavel";
 import { useProceedings } from "../proceedings/Provider";
@@ -19,7 +20,7 @@ import { History, Inspector, Metadata, Outline, Versions } from "./Panels";
 import { PdfViewer } from "./PdfViewer";
 import { PresentationBar, usePresentation } from "./Presentation";
 
-const TABS = ["Text", "Details", "Warnings", "Versions", "Record"] as const;
+const TABS = ["Text", "Details", "Warnings", "Analysis", "Versions", "Record"] as const;
 type Tab = (typeof TABS)[number];
 type Without<T> = T extends unknown ? Omit<T, "expectedRevision"> : never;
 
@@ -229,6 +230,8 @@ export function Workspace({ initial }: { initial: DocumentDetail }) {
               </div>
 
               {tab === "Details" && <Metadata content={draft} roster={doc.roster} editable={editable} onChange={change} />}
+
+              {tab === "Analysis" && <DocumentAnalysisPanel documentId={doc.id} refreshOn={doc.revision} />}
 
               {tab === "Warnings" && (
                 <section aria-label="Extraction warnings" className="panel">

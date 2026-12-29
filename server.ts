@@ -78,8 +78,10 @@ publicServer.listen(listeners.public.port, listeners.public.host, () =>
 startScheduler(db);
 // Anything left unread when the server last stopped.
 void kickQueue(db);
-// Optional, and never awaited: the laptop may be absent.
+// Optional, and never awaited: Ollama may be absent. The repeat picks up new
+// submissions for automatic analysis.
 void kickAi(db);
+setInterval(() => void kickAi(db), 10_000).unref();
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {

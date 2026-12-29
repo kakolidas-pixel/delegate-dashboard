@@ -2,7 +2,7 @@
 
 /** The model's answers, always in pencil. Nothing here changes a document or an amendment. */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { JOB_STATUS, READINGS } from "@/lib/ai";
+import { JOB_STATUS, READINGS, waitText } from "@/lib/ai";
 import type { AiCommand, Suggestion, Suggestions } from "@/server/ai/service";
 import { Button } from "../ui";
 
@@ -15,7 +15,8 @@ export function useSuggestions(documentId: number, refreshOn: unknown) {
   }, [documentId]);
 
   const answers = data ? [...data.structure.map((s) => s.answer), ...data.materiality.map((m) => m.answer), ...data.pairs.flatMap((p) => [p.equivalence, p.conflict])] : [];
-  const waiting = [...answers, data?.related].some((a) => a?.status === "pending" || a?.status === "running");
+  const analyses = data ? [...data.analysis.document, ...data.analysis.amendments.flatMap((a) => a.items)].map((a) => a.answer) : [];
+  const waiting = [...answers, ...analyses, data?.related].some((a) => a?.status === "pending" || a?.status === "running");
   useEffect(() => {
     const id = window.setTimeout(() => void refresh(), 0);
     // Often only while something is on the way.
@@ -45,7 +46,8 @@ function Pencil({ answer, children }: { answer: Suggestion; children: ReactNode 
         children
       ) : (
         <span>
-          Local model: {JOB_STATUS[answer.status].toLowerCase()}. {answer.error}
+          Local model: {JOB_STATUS[answer.status].toLowerCase()}. {answer.wait && `${waitText(answer.wait)}. `}
+          {answer.error}
         </span>
       )}
     </div>

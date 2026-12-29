@@ -183,6 +183,13 @@
       "when": 1798179003296,
       "tag": "0025_crisis_scenario_builder",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1798526978771,
+      "tag": "0026_ai_analysis",
+      "breakpoints": true
     }
   ]
 }

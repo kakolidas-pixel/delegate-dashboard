@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { RELATIONS, type Relation } from "@/lib/amendment";
 import { FINDING_LABELS } from "@/lib/legislation/analysis";
+import { AmendmentAnalysis } from "../ai/Analysis";
 import { Materiality, Pair, useSuggestions } from "../ai/Suggestions";
 import { Gavel } from "../Gavel";
 import { Button } from "../ui";
@@ -153,7 +154,8 @@ function Assistance({ r, a }: { r: Resolution; a: Item | null }) {
   const { equivalence, conflict, materiality, retrieval } = data.features;
   const pairs = a ? data.pairs.filter((p) => p.a === a.number || p.b === a.number) : [];
   const answer = a ? data.materiality.find((m) => m.amendmentId === a.id)?.answer : undefined;
-  if (!equivalence && !conflict && !materiality && !retrieval && data.pairs.length === 0) return null;
+  const analysed = !!a && data.analysis.amendments.some((x) => x.amendmentId === a.id && x.items.length > 0);
+  if (!equivalence && !conflict && !materiality && !retrieval && !analysed && data.pairs.length === 0) return null;
   const askMateriality = a && materiality && !a.stale && !a.outcome && (!answer || answer.status === "failed" || answer.status === "cancelled");
   return (
     <section aria-label="Comparison of proposals" className="panel">
@@ -181,6 +183,7 @@ function Assistance({ r, a }: { r: Resolution; a: Item | null }) {
           {message}
         </p>
       )}
+      {a && <AmendmentAnalysis documentId={r.id} amendmentId={a.id} data={data} ask={ask} />}
       {answer && <Materiality answer={answer} />}
       {pairs.map((pair) => (
         <Pair key={`${pair.a}-${pair.b}`} pair={pair} />
