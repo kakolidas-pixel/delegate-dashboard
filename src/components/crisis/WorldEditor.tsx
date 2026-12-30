@@ -13,7 +13,8 @@ import type { EditorPage, History } from "@/server/crisis/editor";
 import { Gavel } from "../Gavel";
 import { MapView, type MapEditor } from "../map/MapView";
 import { Button, Field, Notice } from "../ui";
-import { blank, changeFrom, effectOf, fingerprint, isDocumentTool, open, ownsNational, shapesFor, TOOL_GROUPS, type Form, type ShapeType, type Tool } from "./editor/form";
+import { blank, changeFrom, effectOf, fingerprint, isDocumentTool, open, ownsNational, shapesFor, TOOL_GROUPS, type Form, type ShapeType } from "./editor/form";
+import { UnitPicker, ZoneFormExtras, ZoneNameAndDescription } from "./editor/Panels";
 import { Rules, tidy } from "./editor/Rules";
 import { Items } from "./shared";
 
@@ -227,27 +228,38 @@ export function WorldEditor({ initial }: { initial: EditorPage }) {
             )}
 
             {draft && !form && (
-              <div className="field">
-                <label htmlFor="add">Add to the draft</label>
-                <select id="add" value="" onChange={(e) => e.target.value && start(blank(e.target.value as Tool))}>
-                  <option value="">Choose what to add</option>
-                  {TOOL_GROUPS.map(([group, tools]) => (
-                    <optgroup key={group} label={group}>
-                      {tools.map(([tool, label]) => (
-                        <option key={tool} value={tool}>
-                          {label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
+              <UnitPicker
+                onPickUnit={(unit) => {
+                  const next = blank(unit.tool);
+                  if (unit.echelon && unit.tool === "formation") next.echelon = unit.echelon;
+                  start(next);
+                }}
+                onPickTool={(tool) => start(blank(tool))}
+              />
             )}
 
             {draft && form && (
-              <section className="panel" aria-label="Object">
-                <h2 className="editorial-heading">{form.entityId ? "Edit" : "New"} {TOOL_GROUPS.flatMap(([, t]) => t).find(([t]) => t === form.tool)?.[1].toLowerCase()}</h2>
-                <Field id="f-name" label={isDocumentTool(form.tool) ? "Title" : "Name"} value={form.name} onChange={(e) => set({ name: e.target.value })} />
+              <section className="panel zone-panel" aria-label="Object">
+                <div className="panel-card-head">
+                  <h2 className="editorial-heading">
+                    {form.tool === "area" || form.tool === "region" || form.tool === "control"
+                      ? form.entityId
+                        ? "Edit Zone"
+                        : "New Zone"
+                      : `${form.entityId ? "Edit" : "New"} ${TOOL_GROUPS.flatMap(([, t]) => t).find(([t]) => t === form.tool)?.[1].toLowerCase() ?? "item"}`}
+                  </h2>
+                  <Button variant="quiet" aria-label="Close" onClick={close}>
+                    ×
+                  </Button>
+                </div>
+                {form.tool === "area" || form.tool === "region" || form.tool === "control" ? (
+                  <>
+                    <ZoneNameAndDescription form={form} onChange={set} />
+                    <ZoneFormExtras form={form} delegations={page.delegations} onChange={set} />
+                  </>
+                ) : (
+                  <Field id="f-name" label={isDocumentTool(form.tool) ? "Title" : "Name"} value={form.name} onChange={(e) => set({ name: e.target.value })} />
+                )}
 
                 {isDocumentTool(form.tool) && (
                   <>
@@ -362,10 +374,12 @@ export function WorldEditor({ initial }: { initial: EditorPage }) {
                         ))}
                       </select>
                     </div>
-                    <div className="field">
-                      <label htmlFor="f-note">Note (sent with a full disclosure)</label>
-                      <textarea id="f-note" rows={3} value={form.note} onChange={(e) => set({ note: e.target.value })} />
-                    </div>
+                    {form.tool !== "area" && form.tool !== "region" && form.tool !== "control" && (
+                      <div className="field">
+                        <label htmlFor="f-note">Note (sent with a full disclosure)</label>
+                        <textarea id="f-note" rows={3} value={form.note} onChange={(e) => set({ note: e.target.value })} />
+                      </div>
+                    )}
                   </>
                 )}
 
@@ -425,10 +439,13 @@ export function WorldEditor({ initial }: { initial: EditorPage }) {
 
                 <div className="row">
                   <Button disabled={busy} onClick={() => void save()}>
-                    Save to draft
+                    {form.tool === "area" || form.tool === "region" || form.tool === "control" ? "Save zone" : "Save to draft"}
                   </Button>
                   <Button variant="quiet" onClick={close}>
                     Cancel
+                  </Button>
+                  <Button variant="quiet" disabled={busy || !draft.undoable} onClick={() => inDraft("draft.undo")}>
+                    Undo
                   </Button>
                 </div>
               </section>

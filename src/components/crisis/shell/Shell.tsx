@@ -9,7 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LAYOUTS, STAGES, type Hit, type Layout, type Preferences, type Target } from "@/lib/crisis/directorate";
 import { nationNamed } from "@/lib/crisis/nations";
-import { GROUPS, hrefOf, workspaceAt, WORKSPACES } from "@/lib/crisis/sections";
+import { hrefOf, workspaceAt, WORKSPACES } from "@/lib/crisis/sections";
 import type { Item } from "@/lib/crisis/views";
 import type { DirectorateStatus } from "@/server/crisis/directorate";
 import { Dialog } from "../../Dialog";
@@ -17,6 +17,7 @@ import { MapView, type MapPick } from "../../map/MapView";
 import { useShortcuts } from "../../proceedings/useShortcuts";
 import { Button, Notice } from "../../ui";
 import { CentralMapContext, DirectorateContext, type Shown } from "./context";
+import { WorkspaceIcon } from "./NavIcons";
 import { offerCommands } from "./palette";
 import { Panel } from "./Panel";
 import { Search } from "./Search";
@@ -24,6 +25,12 @@ import { StatusBar, type Actions } from "./StatusBar";
 
 const POLL_MS = 4000;
 const CHORD_MS = 1500;
+const SIDEBAR_GROUPS: readonly (readonly string[])[] = [
+  ["", "world"],
+  ["submissions", "adjudication", "diplomacy", "publications", "events"],
+  ["nations", "governance", "intelligence", "systems"],
+  ["broadcast", "archive", "scenarios", "administration"],
+];
 
 export function Shell({ initial, children }: { initial: DirectorateStatus; children: ReactNode }) {
   const router = useRouter();
@@ -37,6 +44,7 @@ export function Shell({ initial, children }: { initial: DirectorateStatus; child
   const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
   const [searching, setSearching] = useState(false);
   const [help, setHelp] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
@@ -194,88 +202,136 @@ export function Shell({ initial, children }: { initial: DirectorateStatus; child
   };
   const layout = workspace.ownMap ? "workspace" : prefs.layout;
 
+  const sideTitle = status.instance?.title ?? "Crisis Directorate";
+  const sideSub = status.instance ? (status.instance.rehearsal ? "Rehearsal" : "Active cabinet") : "DISEC Crisis";
+
   return (
     <DirectorateContext.Provider value={{ status, inspect: (t) => choose({ ...t, title: "", detail: "" }), refresh }}>
-      <div className="dir">
-        <StatusBar status={status} as={as} onPerspective={setAs} onSearch={() => setSearching(true)} busy={busy} stale={stale} actions={actions} />
-        <nav aria-label="Crisis Directorate" className="dir-nav">
-          <div className="dir-groups">
-            {GROUPS.map((group) => {
-              const inside = WORKSPACES.filter((w) => w.group === group);
-              return (
-                <Link key={group} href={hrefOf(inside[0]!.slug)} aria-current={group === workspace.group ? "true" : undefined}>
-                  {group}
-                  {group !== workspace.group && present(inside.map((w) => w.label))}
-                </Link>
-              );
-            })}
-          </div>
-          <div className="dir-subs">
-            {WORKSPACES.filter((w) => w.group === workspace.group).map((w) => (
-              <Link key={w.slug} href={hrefOf(w.slug)} aria-current={w.slug === workspace.slug ? "page" : undefined}>
-                {w.label}
-                {present([w.label])}
-              </Link>
+      <div className="dir dir-shell" data-collapsed={menuOpen ? undefined : ""}>
+        <nav aria-label="Crisis Directorate" className="dir-rail">
+          <button
+            type="button"
+            className="dir-rail-brand"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? "Collapse menu" : "Expand menu"}
+            title={menuOpen ? "Collapse menu" : "Expand menu"}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <span className="dir-rail-emblem" aria-hidden="true">!</span>
+            {menuOpen && (
+              <span className="dir-rail-heading">
+                <b>{sideTitle}</b>
+                <small>{sideSub}</small>
+              </span>
+            )}
+          </button>
+          <div className="dir-rail-groups">
+            {SIDEBAR_GROUPS.map((slugs, index) => (
+              <div key={index} className="dir-rail-group">
+                {slugs.map((slug) => {
+                  const w = WORKSPACES.find((item) => item.slug === slug);
+                  if (!w) return null;
+                  const active = w.slug === workspace.slug;
+                  return (
+                    <Link
+                      key={w.slug}
+                      href={hrefOf(w.slug)}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={w.label}
+                      title={menuOpen ? undefined : w.label}
+                      className="dir-rail-item"
+                    >
+                      <WorkspaceIcon slug={w.slug} />
+                      {menuOpen && (
+                        <span className="dir-rail-label">
+                          {w.label}
+                          {present([w.label])}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
             ))}
           </div>
-          <span className="dir-view">
-            {!workspace.ownMap && (
-              <>
-                <label htmlFor="dir-layout" className="sr-only">
-                  Layout
-                </label>
-                <select id="dir-layout" value={prefs.layout} onChange={(e) => savePrefs({ layout: e.target.value as Layout })}>
-                  {Object.entries(LAYOUTS).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                {prefs.layout === "split" && <input type="range" min="30" max="70" step="2" aria-label="Map width" value={prefs.mapShare} onChange={(e) => savePrefs({ mapShare: Number(e.target.value) })} />}
-              </>
-            )}
-            <Button variant="quiet" aria-label="Keyboard shortcuts" onClick={() => setHelp(true)}>
-              ?
-            </Button>
-          </span>
+          <button
+            type="button"
+            className="dir-rail-item dir-rail-toggle"
+            aria-label={menuOpen ? "Collapse sidebar" : "Expand sidebar"}
+            title={menuOpen ? "Collapse sidebar" : "Expand sidebar"}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {menuOpen ? <path d="m15 18-6-6 6-6" /> : <path d="m9 18 6-6-6-6" />}
+            </svg>
+            {menuOpen && <span className="dir-rail-label">Collapse</span>}
+          </button>
         </nav>
-        {error && <Notice action={<Button onClick={() => setError(null)}>Dismiss</Button>}>{error}</Notice>}
-        {stale && <Notice>Not connected to the server. The controls and map may be out of date.</Notice>}
-        <div className="dir-body" data-layout={layout} style={layout === "split" ? { gridTemplateColumns: `minmax(0, ${prefs.mapShare}fr) minmax(0, ${100 - prefs.mapShare}fr)` } : undefined}>
-          {mapKept && (
-            <section className="dir-map" aria-label="Central map" hidden={!mapVisible}>
-              <div className="dir-stage">
-                <MapView
-                  surface="board"
-                  items={items}
-                  onPick={onPick}
-                  focus={focus}
-                  sideExtra={
-                    <div className="panel">
-                      <p className="m-0 text-sm">
-                        {as ? `Previewing what ${audience} is sent. Workspaces are unaffected.` : lent ? `Showing ${lent.label}.` : "The world as it stands."}
-                        {!status.instance && " No crisis has been activated."}
-                      </p>
-                      <div className="field">
-                        <label htmlFor="dir-nation">Inspect a nation</label>
-                        <select id="dir-nation" value={top?.type === "nation" ? top.id : ""} onChange={(e) => (e.target.value ? inspect({ type: "nation", id: e.target.value }) : setTrail([]))}>
-                          <option value="">Choose a nation</option>
-                          {status.delegations.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.name}
-                            </option>
-                          ))}
-                        </select>
+        <div className="dir-main">
+          <div className="dir-top">
+            <StatusBar status={status} as={as} onPerspective={setAs} onSearch={() => setSearching(true)} busy={busy} stale={stale} actions={actions} />
+            <div className="dir-top-meta">
+              <span className="dir-top-crumb">{workspace.label}</span>
+              <span className="dir-view">
+                {!workspace.ownMap && (
+                  <>
+                    <label htmlFor="dir-layout" className="sr-only">
+                      Layout
+                    </label>
+                    <select id="dir-layout" value={prefs.layout} onChange={(e) => savePrefs({ layout: e.target.value as Layout })}>
+                      {Object.entries(LAYOUTS).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    {prefs.layout === "split" && <input type="range" min="30" max="70" step="2" aria-label="Map width" value={prefs.mapShare} onChange={(e) => savePrefs({ mapShare: Number(e.target.value) })} />}
+                  </>
+                )}
+                <Button variant="quiet" aria-label="Keyboard shortcuts" onClick={() => setHelp(true)}>
+                  ?
+                </Button>
+              </span>
+            </div>
+          </div>
+          {error && <Notice action={<Button onClick={() => setError(null)}>Dismiss</Button>}>{error}</Notice>}
+          {stale && <Notice>Not connected to the server. The controls and map may be out of date.</Notice>}
+          <div className="dir-body" data-layout={layout} style={layout === "split" ? { gridTemplateColumns: `minmax(0, ${prefs.mapShare}fr) minmax(0, ${100 - prefs.mapShare}fr)` } : undefined}>
+            {mapKept && (
+              <section className="dir-map" aria-label="Central map" hidden={!mapVisible}>
+                <div className="dir-stage">
+                  <MapView
+                    surface="board"
+                    items={items}
+                    onPick={onPick}
+                    focus={focus}
+                    sideExtra={
+                      <div className="panel">
+                        <p className="m-0 text-sm">
+                          {as ? `Previewing what ${audience} is sent. Workspaces are unaffected.` : lent ? `Showing ${lent.label}.` : "The world as it stands."}
+                          {!status.instance && " No crisis has been activated."}
+                        </p>
+                        <div className="field">
+                          <label htmlFor="dir-nation">Inspect a nation</label>
+                          <select id="dir-nation" value={top?.type === "nation" ? top.id : ""} onChange={(e) => (e.target.value ? inspect({ type: "nation", id: e.target.value }) : setTrail([]))}>
+                            <option value="">Choose a nation</option>
+                            {status.delegations.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
-                    </div>
-                  }
-                />
-                {top && <Panel target={top} as={as} audience={audience} onOpen={inspect} onLocate={locate} onBack={trail.length > 1 ? () => setTrail((t) => t.slice(0, -1)) : null} onClose={() => setTrail([])} />}
-              </div>
-            </section>
-          )}
-          <div className="dir-work" hidden={layout === "map"}>
-            <CentralMapContext.Provider value={mapVisible && layout === "split" && !as ? setLent : null}>{children}</CentralMapContext.Provider>
+                    }
+                  />
+                  {top && <Panel target={top} as={as} audience={audience} onOpen={inspect} onLocate={locate} onBack={trail.length > 1 ? () => setTrail((t) => t.slice(0, -1)) : null} onClose={() => setTrail([])} />}
+                </div>
+              </section>
+            )}
+            <div className="dir-work" hidden={layout === "map"}>
+              <CentralMapContext.Provider value={mapVisible && layout === "split" && !as ? setLent : null}>{children}</CentralMapContext.Provider>
+            </div>
           </div>
         </div>
       </div>

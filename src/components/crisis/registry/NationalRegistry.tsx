@@ -12,13 +12,17 @@ import { Button, Field, Notice } from "../../ui";
 import { isInstallation, nameOf, RegisterView } from "../RegisterView";
 import { tidy } from "../editor/Rules";
 import { dataFrom, fingerprint, openForm, type Form, type FormKind, type Values } from "./form";
+import { DelegateCardModal, initialsOf } from "./DelegateCardModal";
 import { RecordForm } from "./RecordForm";
+import { ResourceCatalog } from "./ResourceCatalog";
 
 export function NationalRegistry({ initial }: { initial: EditorPage }) {
   const [page, setPage] = useState(initial);
   const [country, setCountry] = useState<number | null>(initial.delegations[0]?.id ?? null);
   const [draftId, setDraftId] = useState<string | null>(initial.drafts[0]?.id ?? null);
   const [form, setForm] = useState<Form | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [copying, setCopying] = useState<{ id: string; name: string; to: number } | null>(null);
   const [title, setTitle] = useState("");
   const [pack, setPack] = useState("");
@@ -197,7 +201,11 @@ export function NationalRegistry({ initial }: { initial: EditorPage }) {
 
       {editing && !form && !copying && (
         <div className="row">
-          {!profile && <Button onClick={() => start("national_profile", undefined, { name: nameFor(country) })}>Add national profile</Button>}
+          <Button onClick={() => setCardOpen(true)}>Edit delegate card</Button>
+          <Button variant="quiet" onClick={() => setCatalogOpen(true)}>
+            Add resource
+          </Button>
+          {!profile && <Button variant="quiet" onClick={() => start("national_profile", undefined, { name: nameFor(country) })}>Add national profile</Button>}
           <Button variant="quiet" onClick={() => start("formation")}>
             Add formation
           </Button>
@@ -208,6 +216,42 @@ export function NationalRegistry({ initial }: { initial: EditorPage }) {
             Add installation
           </Button>
         </div>
+      )}
+
+      {!form && !copying && (
+        <section className="panel" aria-label="Delegations">
+          <div className="del-roster" role="list">
+            {page.delegations.map((d) => {
+              const items = page.objects.filter((o) => o.delegationId === d.id);
+              const resCount = items.filter((o) => o.kind === "equipment").length;
+              const formCount = items.filter((o) => o.kind === "formation").length;
+              const isSelected = d.id === country;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="listitem"
+                  className="del-roster-card"
+                  aria-current={isSelected ? "true" : undefined}
+                  onClick={() => {
+                    setCountry(d.id);
+                    setCardOpen(true);
+                  }}
+                >
+                  <span className="del-roster-avatar" aria-hidden="true">
+                    {initialsOf(d.name)}
+                  </span>
+                  <span className="del-roster-info">
+                    <b>{d.name}</b>
+                    <small className="muted">
+                      {resCount} resources · {formCount} formations
+                    </small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {editing && copying && (
@@ -295,6 +339,77 @@ export function NationalRegistry({ initial }: { initial: EditorPage }) {
         <h2 className="editorial-heading">On the map</h2>
         <WorkspaceMap items={page.items.filter((i) => shown.has(i.id))} label="the records listed in the registry" />
       </section>
+
+      <DelegateCardModal
+        key={country ?? "none"}
+        open={cardOpen}
+        onClose={() => setCardOpen(false)}
+        delegation={page.delegations.find((d) => d.id === country) ?? null}
+        profile={profile}
+        own={own}
+        editing={editing}
+        busy={busy}
+        onSaveProfile={async (patch) => {
+          if (country === null) return false;
+          const base = profile?.data ?? {};
+          return inDraft("registry", "record.save", {
+            ...(profile && { entityId: profile.id }),
+            kind: "national_profile",
+            delegationId: country,
+            data: {
+              ...base,
+              name: patch.name,
+              officialName: patch.officialName,
+              capital: patch.capital,
+              government: patch.government,
+              briefing: patch.briefing,
+            },
+            disclosure: profile?.disclosure ?? [],
+          });
+        }}
+        onUpdateResourceQty={async (record, nextQuantity) => {
+          if (country === null) return false;
+          return inDraft("registry", "record.save", {
+            entityId: record.id,
+            kind: "equipment",
+            delegationId: country,
+            data: {
+              ...record.data,
+              quantity: nextQuantity,
+            },
+            disclosure: record.disclosure ?? [],
+          });
+        }}
+        onOpenResourceCatalog={() => setCatalogOpen(true)}
+        onAddFormation={() => start("formation")}
+        onEditRecord={(record) => start(record.kind as FormKind, record)}
+      />
+
+      <ResourceCatalog
+        open={catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+        existing={own}
+        busy={busy}
+        countryName={nameFor(country)}
+        onAdd={async (payload) => {
+          if (country === null) return false;
+          return inDraft("registry", "record.save", {
+            kind: "equipment",
+            delegationId: country,
+            data: {
+              name: payload.name,
+              category: payload.category,
+              quantity: payload.quantity,
+              unavailable: 0,
+              allocations: [],
+              condition: "operational",
+              readiness: "ready",
+              note: payload.note || undefined,
+            },
+            disclosure: [],
+          });
+        }}
+      />
     </div>
   );
 }
